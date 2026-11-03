@@ -19,7 +19,6 @@ local-LLM wording pass is accepted only after the evidence checks in
 are excluded because they hurt ATS parsing, exactly as the checker advises.
 """
 
-import io
 import re
 
 from django.core.files.base import ContentFile
@@ -399,7 +398,7 @@ def _has_objective_heading(lines):
     return False
 
 
-def _make_section(key, title, lines, *, bullet=True):
+def _make_section(key, title, lines, *, bullet=None):
     content = _clean_lines(lines)
     if not content:
         return None
@@ -577,6 +576,7 @@ def build_sections(
         "is_contact": True,
         "name": name,
         "contact": contact,
+        "headline": resolved_role,
     }]
 
     summary_title = (
@@ -738,120 +738,16 @@ def _quality_warnings(sections):
 
 
 def build_docx(sections):
-    from docx import Document
-    from docx.enum.text import WD_ALIGN_PARAGRAPH
-    from docx.shared import Pt, RGBColor
+    from mock_interview.services.resume_layout import build_layout
+    from mock_interview.services.resume_layout import render_docx
 
-    document = Document()
-    styles = document.styles
-    normal = styles["Normal"]
-    normal.font.name = "Calibri"
-    normal.font.size = Pt(10.5)
-
-    for section in sections:
-        if section.get("is_contact"):
-            name_paragraph = document.add_paragraph()
-            name_paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-            name_run = name_paragraph.add_run(section.get("name") or "Resume")
-            name_run.bold = True
-            name_run.font.size = Pt(16)
-            contact = section.get("contact") or ""
-            if contact:
-                contact_paragraph = document.add_paragraph()
-                contact_paragraph.alignment = WD_ALIGN_PARAGRAPH.CENTER
-                contact_run = contact_paragraph.add_run(contact)
-                contact_run.font.size = Pt(10)
-                contact_run.font.color.rgb = RGBColor(0x44, 0x44, 0x44)
-            continue
-        heading = document.add_heading(section["title"], level=2)
-        for run in heading.runs:
-            run.font.color.rgb = RGBColor(0x1F, 0x3A, 0x5F)
-        for item in section.get("items", []):
-            item_text = _item_text(item)
-            if _item_kind(item) == "bullet":
-                bullet = document.add_paragraph(style="List Bullet")
-                bullet.add_run(item_text)
-            else:
-                paragraph = document.add_paragraph()
-                paragraph.add_run(item_text)
-    stream = io.BytesIO()
-    document.save(stream)
-    return stream.getvalue()
+    return render_docx(build_layout(sections))
 
 
 def build_pdf(sections):
-    from reportlab.lib import colors
-    from reportlab.lib.enums import TA_CENTER
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
-    from reportlab.lib.units import inch
-    from reportlab.platypus import (
-        Paragraph,
-        SimpleDocTemplate,
-    )
+    from mock_interview.services.resume_layout import build_layout, render_pdf
 
-    def escape(value):
-        return (
-            str(value)
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-        )
-
-    stream = io.BytesIO()
-    doc = SimpleDocTemplate(
-        stream,
-        pagesize=A4,
-        topMargin=0.6 * inch,
-        bottomMargin=0.7 * inch,
-        leftMargin=0.7 * inch,
-        rightMargin=0.7 * inch,
-    )
-    styles = getSampleStyleSheet()
-    name_style = ParagraphStyle(
-        "ATSName", parent=styles["Normal"], fontName="Helvetica-Bold",
-        fontSize=16, leading=19, alignment=TA_CENTER,
-        textColor=colors.HexColor("#1a1a1a"), spaceAfter=1,
-    )
-    contact_style = ParagraphStyle(
-        "ATSContact", parent=styles["Normal"], fontName="Helvetica",
-        fontSize=9.5, leading=13, alignment=TA_CENTER,
-        textColor=colors.HexColor("#333333"), spaceAfter=5,
-    )
-    heading_style = ParagraphStyle(
-        "ATSHeading", parent=styles["Normal"], fontName="Helvetica-Bold",
-        fontSize=11.5, leading=14, textColor=colors.HexColor("#1F3A5F"),
-        spaceBefore=9, spaceAfter=3,
-    )
-    body_style = ParagraphStyle(
-        "ATSBody", parent=styles["Normal"], fontName="Helvetica",
-        fontSize=9.5, leading=13, spaceAfter=2,
-    )
-    bullet_style = ParagraphStyle(
-        "ATSBullet", parent=body_style, leftIndent=14,
-        firstLineIndent=-10, spaceAfter=1.5,
-    )
-
-    story = []
-    for section in sections:
-        if section.get("is_contact"):
-            story.append(Paragraph(
-                escape(section.get("name") or "Resume"), name_style
-            ))
-            if section.get("contact"):
-                story.append(Paragraph(escape(section["contact"]), contact_style))
-            continue
-        story.append(Paragraph(escape(section["title"]), heading_style))
-        for item in section.get("items", []):
-            item_text = escape(_item_text(item))
-            if _item_kind(item) == "bullet":
-                # An ASCII hyphen stays legible and extractable in every PDF
-                # parser; the bullet glyph can extract as a control character.
-                story.append(Paragraph(f"-&nbsp;{item_text}", bullet_style))
-            else:
-                story.append(Paragraph(item_text, body_style))
-    doc.build(story)
-    return stream.getvalue()
+    return render_pdf(build_layout(sections))
 
 
 class ResumeGenerationError(RuntimeError):
@@ -894,13 +790,40 @@ def generate_resume_files(
             warnings=warnings,
             meta=meta,
         )
-        docx_bytes = build_docx(sections)
-        pdf_bytes = build_pdf(sections)
+        from mock_interview.services.resume_layout import (
+            build_layout,
+            render_docx,
+            render_pdf,
+        )
+
+        layout = build_layout(sections)
+        docx_bytes = render_docx(layout)
+        pdf_bytes = render_pdf(layout)
     except ImportError as exc:
         raise ResumeGenerationError(
             "Resume generation requires python-docx and reportlab."
         ) from exc
-    header = sections[0] if sections and sections[0].get("is_contact") else {}
+    ats_check.rewrite_warnings = warnings
+    ats_check.rewrite_source = "llm" if meta.get("applied_rewrites") else "deterministic"
+    return save_resume_files(ats_check, layout, docx_bytes, pdf_bytes)
+
+
+def render_resume_files(ats_check, layout):
+    """Re-render the downloads from an edited layout (used by the editor)."""
+    from mock_interview.services.resume_layout import render_docx, render_pdf
+
+    try:
+        docx_bytes = render_docx(layout)
+        pdf_bytes = render_pdf(layout)
+    except ImportError as exc:
+        raise ResumeGenerationError(
+            "Resume generation requires python-docx and reportlab."
+        ) from exc
+    return save_resume_files(ats_check, layout, docx_bytes, pdf_bytes)
+
+
+def save_resume_files(ats_check, layout, docx_bytes, pdf_bytes):
+    header = layout.get("header") or {}
     detected_name = str(header.get("name") or "").strip()
     if (
         not (ats_check.student_name or "").strip()
@@ -918,13 +841,14 @@ def generate_resume_files(
         f"ats_resume_{_safe_filename(filename_name)}"
         f"_{ats_check.public_id.hex[:8]}"
     )
-    docx_name = f"{base}.docx"
-    pdf_name = f"{base}.pdf"
     try:
-        ats_check.generated_docx.save(docx_name, ContentFile(docx_bytes), save=False)
-        ats_check.generated_pdf.save(pdf_name, ContentFile(pdf_bytes), save=False)
+        ats_check.generated_docx.save(
+            f"{base}.docx", ContentFile(docx_bytes), save=False
+        )
+        ats_check.generated_pdf.save(
+            f"{base}.pdf", ContentFile(pdf_bytes), save=False
+        )
     except Exception as exc:
         raise ResumeGenerationError(str(exc)[:200]) from exc
-    ats_check.rewrite_warnings = warnings
-    ats_check.rewrite_source = "llm" if meta.get("applied_rewrites") else "deterministic"
+    ats_check.resume_content = layout
     return ats_check

@@ -12,6 +12,15 @@ from mock_interview.services.access import (
 )
 from mock_interview.services.ats_check_service import run_ats_check
 from mock_interview.services.interview_service import enrich_resume
+from mock_interview.services.resume_generator import (
+    ResumeGenerationError,
+    render_resume_files,
+)
+from mock_interview.services.resume_layout import (
+    build_layout,
+    layout_from_form,
+    section_form_rows,
+)
 from mock_interview.services.resume_parser import (
     ResumeValidationError,
     extract_resume_text,
@@ -183,6 +192,86 @@ def ats_check_detail(request, public_id):
             ),
             "created_at": check.created_at.isoformat(),
         }
+    )
+
+
+@student_required
+@require_GET
+def ats_resume_preview(request, public_id):
+    """Full-page preview: the generated PDF itself, so it matches the download."""
+    check = _owned_check(request, public_id)
+    if not check.generated_pdf:
+        return JsonResponse(
+            {"ok": False, "error": "PDF resume unavailable."}, status=404
+        )
+    return render(
+        request,
+        "mock_interview/ats_resume_preview.html",
+        {"check": check},
+    )
+
+
+@student_required
+@require_GET
+def ats_resume_pdf(request, public_id):
+    """Inline PDF used by the preview iframe."""
+    check = _owned_check(request, public_id)
+    if not check.generated_pdf:
+        return JsonResponse(
+            {"ok": False, "error": "PDF resume unavailable."}, status=404
+        )
+    return FileResponse(check.generated_pdf.open("rb"), content_type="application/pdf")
+
+
+def _layout_for(check):
+    if check.resume_content:
+        return check.resume_content
+    from mock_interview.services.resume_generator import build_sections
+
+    sections = build_sections(
+        check.source_resume,
+        target_role=check.target_role,
+        career_level=check.career_level,
+        job_description=check.job_description,
+    )
+    return build_layout(sections)
+
+
+@student_required
+def ats_resume_edit(request, public_id):
+    """Edit the generated resume; saving re-renders both downloads."""
+    check = _owned_check(request, public_id)
+    if check.status != "ready":
+        return redirect("mock_interview:ats_report", public_id=public_id)
+
+    base = _layout_for(check)
+    layout = base
+    error = ""
+    if request.method == "POST":
+        layout = layout_from_form(request.POST, base)
+        if not layout["sections"]:
+            error = "Keep at least one section with content."
+        else:
+            try:
+                render_resume_files(check, layout)
+                check.save()
+            except ResumeGenerationError as exc:
+                error = str(exc)
+            else:
+                return redirect(
+                    "mock_interview:ats_resume_edit", public_id=public_id
+                )
+
+    return render(
+        request,
+        "mock_interview/ats_resume_edit.html",
+        {
+            "check": check,
+            "rows": section_form_rows(layout),
+            "header": layout["header"],
+            "contact": " | ".join(layout["header"].get("contacts") or []),
+            "error": error,
+        },
     )
 
 

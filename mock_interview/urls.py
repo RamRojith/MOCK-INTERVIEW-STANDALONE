@@ -99,6 +99,21 @@ urlpatterns = [
         name="ats_report",
     ),
     path(
+        "ats/checks/<uuid:public_id>/preview/",
+        ats_views.ats_resume_preview,
+        name="ats_resume_preview",
+    ),
+    path(
+        "ats/checks/<uuid:public_id>/preview.pdf",
+        ats_views.ats_resume_pdf,
+        name="ats_resume_pdf",
+    ),
+    path(
+        "ats/checks/<uuid:public_id>/edit/",
+        ats_views.ats_resume_edit,
+        name="ats_resume_edit",
+    ),
+    path(
         "api/ats/checks/<uuid:public_id>/",
         ats_views.ats_check_detail,
         name="ats_check_detail",

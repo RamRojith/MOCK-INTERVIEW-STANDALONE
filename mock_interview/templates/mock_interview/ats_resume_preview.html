@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+  <div>
+    <h3 class="fw-bold mb-1"><i class="fas fa-file-lines me-2"></i>Resume preview</h3>
+    <p class="text-muted mb-0">{{ check.generated_pdf.name|cut:"mock_interview/ats/" }}</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-primary" href="{% url 'mock_interview:ats_resume_edit' public_id=check.public_id %}">
+      <i class="fas fa-pen me-1"></i>Edit resume
+    </a>
+    <a class="btn btn-outline-primary" href="{% url 'mock_interview:ats_download_pdf' public_id=check.public_id %}">
+      <i class="fas fa-file-pdf me-1"></i>Download PDF
+    </a>
+    <a class="btn btn-outline-secondary" href="{% url 'mock_interview:ats_download_docx' public_id=check.public_id %}">
+      <i class="fas fa-file-word me-1"></i>Download DOCX
+    </a>
+    <a class="btn btn-outline-secondary" href="{% url 'mock_interview:ats_report' public_id=check.public_id %}">
+      Back to report
+    </a>
+  </div>
+</div>
+
+<div class="content-card p-2">
+  <iframe
+    title="Generated resume preview"
+    src="{% url 'mock_interview:ats_resume_pdf' public_id=check.public_id %}"
+    style="width:100%;height:85vh;border:0;border-radius:8px;background:#f4f6fa">
+  </iframe>
+</div>
+<p class="small text-muted mt-2 mb-0">
+  This preview is the generated PDF itself, so the download matches it exactly.
+</p>
+{% endblock %}

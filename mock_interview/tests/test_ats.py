@@ -653,12 +653,13 @@ class AtsResumeGeneratorTests(SimpleTestCase):
         reader = PdfReader(io.BytesIO(data))
         text = "\n".join(page.extract_text() or "" for page in reader.pages)
         self.assertIn("Priya Ramesh", text)
-        self.assertIn("SKILLS", text)
-        self.assertIn("INTERNSHIPS & EXPERIENCE", text)
+        self.assertIn("TECHNICAL SKILLS", text)
+        self.assertIn("PROFESSIONAL EXPERIENCE", text)
         # Reportlab's bullet glyph can extract as DEL; ASCII bullets keep the
         # generated PDF machine-readable for ATS parsers.
         self.assertNotIn("\x7f", text)
-        self.assertIn("- Programming Languages:", text)
+        self.assertIn("Programming", text)
+        self.assertIn("Python, Java", text)
 
     def test_docx_magic_bytes(self):
         resume = SimpleNamespace(
@@ -764,9 +765,12 @@ class AtsRunCheckTests(TestCase):
         doc = Document(check.generated_docx.path)
         text = "\n".join(paragraph.text for paragraph in doc.paragraphs)
 
-        for detail in GOOD_PROFILE["experience"] + GOOD_PROFILE["education"] \
-                + GOOD_PROFILE["certifications"]:
+        for detail in GOOD_PROFILE["experience"] + GOOD_PROFILE["certifications"]:
             self.assertIn(detail, text)
+        # The reference layout right-aligns the graduation year, so the degree
+        # and the year are separate runs on one line.
+        self.assertIn("B.Tech CSE, RIT", text)
+        self.assertIn("2026", text)
         for skill in GOOD_PROFILE["skills"]:
             self.assertIn(skill, text)
         self.assertIn("Programming Languages:", text)
@@ -775,7 +779,7 @@ class AtsRunCheckTests(TestCase):
         self.assertIn("Cloud and Deployment:", text)
         self.assertIn("Developer Tools:", text)
         self.assertIn("Priya Ramesh", text)
-        self.assertIn("OBJECTIVE", text)
+        self.assertIn("PROFESSIONAL SUMMARY", text)
         self.assertNotIn("Python, SQL  |", text)
         # The LLM rewrite output (patched above) must never leak into the file.
         self.assertNotIn("Optimized SQL queries", text)
@@ -1018,3 +1022,319 @@ class AtsDownloadTests(TestCase):
         response = ats_download_pdf(request, check.public_id)
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.headers["Content-Type"], "application/pdf")
+
+
+ENTRY_TEXT = (
+    "Priya Ramesh\npriya.ramesh@example.com | +91 98765 43210\n"
+    "SUMMARY\nFinal-year B.Tech CSE student with strong Python and SQL skills.\n"
+    "SKILLS\nPython, SQL, Java, Spring Boot, MySQL, Git, Docker\n"
+    "EXPERIENCE\n"
+    "AI/ML Engineering Intern                  Jun 2025 - Dec 2025\n"
+    "ABC Technologies Pvt. Ltd. | Bengaluru, India\n"
+    "- Developed machine learning workflows for data preprocessing.\n"
+    "- Implemented LLM-powered application workflows.\n"
+    "PROJECTS\n"
+    "Mock Interview Platform | Python, Django, Qdrant\n"
+    "- Built an AI mock interview system.\n"
+    "- Integrated speech-to-text and text-to-speech.\n"
+    "EDUCATION\n"
+    "B.Tech CSE, RIT, 2026\n"
+    "CERTIFICATIONS\nAWS Certified Cloud Practitioner\n"
+)
+
+
+def _entry_resume(text=ENTRY_TEXT):
+    return SimpleNamespace(
+        extracted_text=text,
+        structured_profile={},
+        student_name="Priya Ramesh",
+    )
+
+
+class AtsReferenceLayoutTests(SimpleTestCase):
+    """The reference-style layout is derived from evidence, never invented."""
+
+    def _layout(self, text=ENTRY_TEXT, target_role=""):
+        from mock_interview.services.resume_layout import build_layout
+        return build_layout(
+            build_sections(
+                _entry_resume(text),
+                target_role=target_role,
+                career_level="fresher",
+            )
+        )
+
+    def test_reference_header_and_section_order(self):
+        layout = self._layout(target_role="AI/ML Engineer")
+        self.assertEqual(layout["header"]["name"], "Priya Ramesh")
+        self.assertEqual(layout["header"]["headline"], "AI/ML ENGINEER")
+        self.assertIn("priya.ramesh@example.com", layout["header"]["contacts"])
+        titles = [section["title"] for section in layout["sections"]]
+        self.assertEqual(
+            titles[:3],
+            ["PROFESSIONAL SUMMARY", "TECHNICAL SKILLS", "PROFESSIONAL EXPERIENCE"],
+        )
+        self.assertIn("PROJECTS", titles)
+        self.assertIn("EDUCATION", titles)
+        self.assertIn("CERTIFICATIONS", titles)
+
+    def test_skills_are_label_value_rows(self):
+        layout = self._layout()
+        skills = next(
+            section for section in layout["sections"] if section["key"] == "skills"
+        )
+        self.assertEqual(skills["type"], "skills")
+        self.assertIn(
+            {"label": "Programming Languages", "value": "Python, Java"},
+            skills["rows"],
+        )
+
+    def test_experience_entry_splits_dates_and_company(self):
+        layout = self._layout()
+        experience = next(
+            section for section in layout["sections"] if section["key"] == "experience"
+        )
+        entry = experience["entries"][0]
+        self.assertEqual(entry["title"], "AI/ML Engineering Intern")
+        self.assertIn("Jun 2025", entry["dates"])
+        self.assertIn("ABC Technologies", " | ".join(entry["meta"]))
+        self.assertEqual(len(entry["bullets"]), 2)
+
+    def test_project_tags_are_split_from_the_title(self):
+        layout = self._layout()
+        projects = next(
+            section for section in layout["sections"] if section["key"] == "projects"
+        )
+        entry = projects["entries"][0]
+        self.assertEqual(entry["title"], "Mock Interview Platform")
+        self.assertIn("Django", entry["tags"])
+
+    def test_sections_without_evidence_are_omitted(self):
+        sparse = "Priya Ramesh\npriya.ramesh@example.com\nSKILLS\nPython, SQL\n"
+        layout = self._layout(sparse)
+        keys = [section["key"] for section in layout["sections"]]
+        self.assertIn("skills", keys)
+        self.assertNotIn("experience", keys)
+        self.assertNotIn("projects", keys)
+        self.assertNotIn("education", keys)
+        self.assertEqual(layout["header"]["headline"], "")
+
+    def test_long_bottom_sections_stack_instead_of_compressing(self):
+        from mock_interview.services.resume_layout import use_two_columns
+        layout = self._layout()
+        certs = next(s for s in layout["sections"] if s["key"] == "certifications")
+        achievements = {
+            "key": "achievements",
+            "title": "ACHIEVEMENTS",
+            "type": "list",
+            "items": ["x" * 200],
+        }
+        self.assertFalse(use_two_columns(certs, achievements))
+
+    def test_pdf_and_docx_use_the_reference_layout(self):
+        import io as _io
+        from docx import Document
+        from pypdf import PdfReader
+
+        resume = _entry_resume()
+        sections = build_sections(
+            resume, target_role="AI/ML Engineer", career_level="fresher"
+        )
+        pdf_text = "\n".join(
+            page.extract_text() or ""
+            for page in PdfReader(_io.BytesIO(build_pdf(sections))).pages
+        )
+        for expected in (
+            "Priya Ramesh", "AI/ML ENGINEER", "PROFESSIONAL SUMMARY",
+            "TECHNICAL SKILLS", "PROFESSIONAL EXPERIENCE", "PROJECTS",
+            "EDUCATION", "CERTIFICATIONS",
+        ):
+            self.assertIn(expected, pdf_text)
+        self.assertNotIn("\x7f", pdf_text)
+
+        doc = Document(_io.BytesIO(build_docx(sections)))
+        self.assertEqual(len(doc.tables), 0)
+        doc_text = "\n".join(paragraph.text for paragraph in doc.paragraphs)
+        self.assertIn("AI/ML ENGINEER", doc_text)
+        self.assertIn("Programming Languages:", doc_text)
+        self.assertIn("Jun 2025", doc_text)
+
+    def test_form_reset_restores_generated_content_and_hide_removes_it(self):
+        from mock_interview.services.resume_layout import layout_from_form
+        base = self._layout()
+        layout = layout_from_form(
+            {
+                "name": "Priya Ramesh",
+                "headline": "Backend Engineer",
+                "order": "summary,skills",
+                "section_summary": "Rewritten by hand.",
+                "section_skills": "Programming: Python",
+                "show_summary": "on",
+                "show_skills": "on",
+                "reset_summary": "on",
+            },
+            base,
+        )
+        keys = [section["key"] for section in layout["sections"]]
+        summary = next(s for s in layout["sections"] if s["key"] == "summary")
+        self.assertNotIn("Rewritten by hand.", summary["paragraphs"])
+        self.assertIn("skills", keys)
+        self.assertNotIn("experience", keys)
+
+        from mock_interview.services.resume_layout import section_form_rows
+        reordered = layout_from_form(
+            {
+                "name": "Priya Ramesh",
+                "order": "education,summary,skills",
+                "section_summary": "Summary.",
+                "section_skills": "Programming: Python",
+                "section_education": "B.Tech   2026",
+                "show_education": "on",
+                "show_summary": "on",
+                "show_skills": "on",
+            },
+            base,
+        )
+        self.assertEqual(
+            [row["key"] for row in section_form_rows(reordered)][:3],
+            ["education", "summary", "skills"],
+        )
+
+    def test_bottom_sections_keep_their_order_in_the_pdf(self):
+        import io as _io
+        from pypdf import PdfReader
+        from mock_interview.services.resume_layout import build_layout, render_pdf
+
+        text = ENTRY_TEXT + "LANGUAGES\nEnglish, Hindi\n"
+        layout = build_layout(
+            build_sections(
+                _entry_resume(text), target_role="", career_level="fresher"
+            )
+        )
+        pdf_text = "\n".join(
+            page.extract_text() or ""
+            for page in PdfReader(_io.BytesIO(render_pdf(layout))).pages
+        )
+        self.assertLess(
+            pdf_text.index("CERTIFICATIONS"),
+            pdf_text.index("ADDITIONAL INFORMATION"),
+        )
+
+    def test_form_text_round_trips_entries(self):
+        from mock_interview.services.resume_layout import (
+            entries_from_text,
+            entries_to_text,
+        )
+        entries = [{
+            "title": "Software Engineer",
+            "meta": ["Acme | Bengaluru, India"],
+            "dates": "Jan 2023 - Present",
+            "tags": "",
+            "bullets": ["Built APIs in Python.", "Reduced latency."],
+        }]
+        parsed = entries_from_text(entries_to_text(entries))
+        self.assertEqual(parsed[0]["title"], "Software Engineer")
+        self.assertEqual(parsed[0]["dates"], "Jan 2023 - Present")
+        self.assertEqual(parsed[0]["meta"], ["Acme | Bengaluru, India"])
+        self.assertEqual(parsed[0]["bullets"], ["Built APIs in Python.", "Reduced latency."])
+
+
+class AtsResumeEditViewTests(TestCase):
+    def _ready_check(self):
+        resume = ResumeDocument.objects.create(
+            student_employee_id="22CS001",
+            student_name="Priya Ramesh",
+            file=SimpleUploadedFile(
+                "resume.pdf", make_pdf(ENTRY_TEXT), content_type="application/pdf"
+            ),
+            original_filename="resume.pdf",
+            sha256="e" * 64,
+            extracted_text=ENTRY_TEXT,
+            structured_profile={},
+            status="parsed",
+        )
+        check = ATSResumeCheck.objects.create(
+            student_employee_id="22CS001",
+            student_name="Priya Ramesh",
+            source_resume=resume,
+            status="ready",
+            score=75,
+        )
+        with patch(
+            "mock_interview.ai.ats_rewriter.rewrite_resume_bullets",
+            return_value=(None, []),
+        ):
+            run_ats_check(check)
+        return check
+
+    def _post(self, check, **fields):
+        data = {
+            "name": "Priya Ramesh",
+            "headline": "Backend Engineer",
+            "contact": "priya.ramesh@example.com | +91 98765 43210",
+            "order": "summary,skills,experience,projects,education,certifications,achievements,additional",
+            "section_summary": "Backend engineer with Python experience.",
+            "section_skills": "Programming Languages: Python, SQL",
+            "section_experience": (
+                "Backend Developer    Jan 2024 - Present\n"
+                "Acme | Bengaluru, India\n"
+                "- Built Django APIs."
+            ),
+            "show_summary": "on",
+            "show_skills": "on",
+            "show_experience": "on",
+        }
+        data.update(fields)
+        return RequestFactory().post(
+            reverse("mock_interview:ats_resume_edit", args=[check.public_id]), data
+        )
+
+    def test_edit_page_renders_generated_content(self):
+        check = self._ready_check()
+        request = RequestFactory().get(
+            reverse("mock_interview:ats_resume_edit", args=[check.public_id])
+        )
+        request.user = _student_request()
+        from mock_interview.views.ats import ats_resume_edit
+        with patch("user_accounts.models.USER.objects.using") as using:
+            using.return_value.filter.return_value = []
+            response = ats_resume_edit(request, check.public_id)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "AI/ML Engineering Intern")
+
+    def test_preview_and_inline_pdf_are_served(self):
+        check = self._ready_check()
+        from mock_interview.views.ats import ats_resume_pdf, ats_resume_preview
+
+        for view in (ats_resume_preview, ats_resume_pdf):
+            request = RequestFactory().get("/")
+            request.user = _student_request()
+            with patch("user_accounts.models.USER.objects.using") as using:
+                using.return_value.filter.return_value = []
+                response = view(request, check.public_id)
+            self.assertEqual(response.status_code, 200)
+            if view is ats_resume_pdf:
+                self.assertEqual(response["Content-Type"], "application/pdf")
+            else:
+                self.assertContains(response, "preview.pdf")
+
+    def test_edit_post_regenerates_pdf_and_docx(self):
+        check = self._ready_check()
+        request = self._post(check)
+        request.user = _student_request()
+        from mock_interview.views.ats import ats_resume_edit
+        with patch("user_accounts.models.USER.objects.using") as using:
+            using.return_value.filter.return_value = []
+            response = ats_resume_edit(request, check.public_id)
+        self.assertEqual(response.status_code, 302)
+        check.refresh_from_db()
+        self.assertEqual(check.resume_content["header"]["headline"], "BACKEND ENGINEER")
+        self.assertEqual(check.resume_content["sections"][0]["paragraphs"],
+                         ["Backend engineer with Python experience."])
+
+        from docx import Document
+        doc = Document(check.generated_docx.path)
+        text = "\n".join(paragraph.text for paragraph in doc.paragraphs)
+        self.assertIn("BACKEND ENGINEER", text)
+        self.assertIn("Built Django APIs.", text)
+        self.assertNotIn("Developed machine learning workflows", text)

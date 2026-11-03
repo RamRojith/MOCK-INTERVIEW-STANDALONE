@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% load static %}
+{% block content %}
+<style>
+  .resume-editor .section-card { border: 1px solid var(--rit-border, #e2e8f0); border-radius: 10px; padding: 12px 14px; margin-bottom: 12px; background: #fff; }
+  .resume-editor .section-card h6 { color: #1F3A5F; letter-spacing: .03em; }
+  .resume-editor textarea { font-size: .86rem; line-height: 1.45; }
+  .resume-editor .hint { font-size: .78rem; color: #64748b; }
+</style>
+
+<div class="resume-editor" style="max-width: 980px; margin: 0 auto;">
+  <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
+    <div>
+      <h3 class="fw-bold mb-1"><i class="fas fa-pen-to-square me-2"></i>Edit resume</h3>
+      <p class="text-muted mb-0">Changes re-render both the PDF and the DOCX. Nothing is invented for you.</p>
+    </div>
+    <div class="d-flex gap-2">
+      <a class="btn btn-outline-secondary" href="{% url 'mock_interview:ats_resume_preview' public_id=check.public_id %}">Preview</a>
+      <a class="btn btn-outline-secondary" href="{% url 'mock_interview:ats_report' public_id=check.public_id %}">Report</a>
+    </div>
+  </div>
+
+  {% if error %}<div class="alert alert-danger">{{ error }}</div>{% endif %}
+
+  <form method="post">
+    {% csrf_token %}
+    <input type="hidden" name="order" id="order"
+           value="{% for row in rows %}{{ row.key }}{% if not forloop.last %},{% endif %}{% endfor %}">
+
+    <div class="content-card mb-3">
+      <h6 class="fw-bold text-uppercase mb-3">Header</h6>
+      <div class="row g-2">
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold" for="name">Full name</label>
+          <input class="form-control" id="name" name="name" value="{{ header.name }}">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold" for="headline">Professional headline</label>
+          <input class="form-control" id="headline" name="headline" value="{{ header.role }}"
+                 placeholder="e.g. Backend Developer">
+        </div>
+        <div class="col-md-4">
+          <label class="form-label small fw-semibold" for="contact">Contact line</label>
+          <input class="form-control" id="contact" name="contact" value="{{ contact }}"
+                 placeholder="phone | email | LinkedIn | GitHub | location">
+        </div>
+      </div>
+      <p class="hint mb-0 mt-2">Separate contact details with <code>|</code>. Missing details stay missing.</p>
+    </div>
+
+    <div id="sections">
+      {% for row in rows %}
+      <div class="section-card" data-key="{{ row.key }}">
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <label class="form-check mb-0">
+            <input class="form-check-input" type="checkbox" name="show_{{ row.key }}"
+                   {% if row.visible %}checked{% endif %}>
+            <span class="form-check-label fw-bold text-uppercase">{{ row.title }}</span>
+          </label>
+          <div class="d-flex gap-1">
+            <button type="button" class="btn btn-sm btn-outline-secondary move-up" title="Move up">&uarr;</button>
+            <button type="button" class="btn btn-sm btn-outline-secondary move-down" title="Move down">&darr;</button>
+          </div>
+        </div>
+        <textarea class="form-control" name="section_{{ row.key }}" rows="{% if row.type == 'text' %}3{% elif row.type == 'skills' %}5{% else %}7{% endif %}"
+                  aria-label="{{ row.title }}">{{ row.text }}</textarea>
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mt-2">
+          <label class="form-check small mb-0">
+            <input class="form-check-input" type="checkbox" name="reset_{{ row.key }}">
+            Reset to the generated content
+          </label>
+          <span class="hint">
+            {% if row.type == "skills" %}One <code>Category: skill, skill</code> per line.
+            {% elif row.type == "entries" %}First line: title then dates. Next lines: company/location. Blank line between entries. <code>- </code> starts a bullet.
+            {% elif row.type == "list" %}One bullet per line.
+            {% else %}One paragraph per line.{% endif %}
+          </span>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-5">
+      <button type="submit" class="btn btn-primary">
+        <i class="fas fa-wand-magic-sparkles me-1"></i>Save &amp; regenerate
+      </button>
+      <a class="btn btn-outline-secondary" href="{% url 'mock_interview:ats_resume_preview' public_id=check.public_id %}">Cancel</a>
+    </div>
+  </form>
+</div>
+
+<script>
+  document.querySelectorAll('.move-up').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const card = button.closest('.section-card');
+      if (card.previousElementSibling) {
+        card.parentNode.insertBefore(card, card.previousElementSibling);
+      }
+    });
+  });
+  document.querySelectorAll('.move-down').forEach(function (button) {
+    button.addEventListener('click', function () {
+      const card = button.closest('.section-card');
+      if (card.nextElementSibling) {
+        card.parentNode.insertBefore(card.nextElementSibling, card);
+      }
+    });
+  });
+  document.querySelector('.resume-editor form').addEventListener('submit', function () {
+    document.getElementById('order').value = Array.from(
+      document.querySelectorAll('#sections .section-card')
+    ).map(function (card) { return card.dataset.key; }).join(',');
+  });
+</script>
+{% endblock %}

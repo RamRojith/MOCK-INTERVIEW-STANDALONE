@@ -195,8 +195,13 @@
     </div>
     {% endif %}
     <div class="d-flex flex-wrap gap-2">
+      {% if check.generated_pdf %}
+      <a class="btn btn-primary" href="{% url 'mock_interview:ats_resume_preview' public_id=check.public_id %}">
+        <i class="fas fa-eye me-1"></i>Preview &amp; edit
+      </a>
+      {% endif %}
       {% if check.generated_docx %}
-      <a class="btn btn-primary" href="{% url 'mock_interview:ats_download_docx' public_id=check.public_id %}">
+      <a class="btn btn-outline-primary" href="{% url 'mock_interview:ats_download_docx' public_id=check.public_id %}">
         <i class="fas fa-file-word me-1"></i>Download DOCX
       </a>
       {% endif %}

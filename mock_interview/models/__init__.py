@@ -338,6 +338,7 @@ class ATSResumeCheck(models.Model):
         default="deterministic",
     )
     rules_version = models.CharField(max_length=50, default="ats_rules_v2")
+    resume_content = models.JSONField(default=dict, blank=True)
     generated_docx = models.FileField(
         upload_to="mock_interview/ats/%Y/%m/",
         null=True,
