@@ -19,6 +19,14 @@ from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+# Load a local .env (KEY=VALUE) without extra dependencies. Real process env wins.
+_env_file = BASE_DIR / ".env"
+if _env_file.exists():
+    for _line in _env_file.read_text(encoding="utf-8").splitlines():
+        _key, _sep, _value = _line.strip().partition("=")
+        if _sep and _key and not _key.startswith("#"):
+            os.environ.setdefault(_key.strip(), _value.strip().strip("\"'"))
+
 SECRET_KEY = os.environ.get(
     "MOCK_INTERVIEW_SECRET_KEY",
     "dev-only-insecure-key-change-me-mock-interview-fork",
