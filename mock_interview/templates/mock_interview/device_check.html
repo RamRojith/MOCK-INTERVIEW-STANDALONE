@@ -1,16 +1,32 @@
 {% extends "base.html" %}
 {% load static %}
+{% block page_label %}Device check{% endblock %}
 {% block content %}
-<div class="text-center mb-4">
-    <h3 class="fw-bold">Device check</h3>
-    <p class="text-muted">Confirm the camera, microphone and playback before starting.</p>
+<div class="page-header">
+    <div class="page-header-main">
+        <span class="page-eyebrow">Step 3 · Pre-flight</span>
+        <h1 class="page-title">Device check</h1>
+        <p class="page-subtitle">Confirm your camera, microphone, and playback before the interview begins. Nothing is recorded until you start answering.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="{% url 'mock_interview:setup' %}">
+            <i class="fas fa-arrow-left me-1" aria-hidden="true"></i>Back to setup
+        </a>
+    </div>
 </div>
+
+{% include "mock_interview/includes/progress_bar.html" with step=3 %}
+
 <div class="row g-4" style="max-width: 1000px; margin: 0 auto;">
     <div class="col-lg-7">
         <div class="content-card">
-            <video id="preview" autoplay muted playsinline class="w-100 bg-dark rounded mb-3" style="aspect-ratio:16/9;object-fit:cover"></video>
-            <label class="form-label">Microphone level</label>
-            <div class="progress mb-3"><div id="level" class="progress-bar bg-success" style="width:0"></div></div>
+            <video id="preview" autoplay muted playsinline aria-label="Camera preview"
+                   class="w-100 bg-dark rounded mb-3" style="aspect-ratio:16/9;object-fit:cover"></video>
+            <span class="form-label d-block">Microphone level</span>
+            <div class="progress mb-3" role="progressbar" aria-label="Microphone input level"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div id="level" class="progress-bar bg-success" style="width:0"></div>
+            </div>
             <div class="d-flex gap-2 flex-wrap">
                 <button id="recordTest" class="btn btn-outline-primary" type="button" disabled>Record sample</button>
                 <button id="playTest" class="btn btn-outline-secondary" type="button" disabled>Play sample</button>
@@ -21,7 +37,7 @@
     </div>
     <div class="col-lg-5">
         <div class="content-card h-100">
-            <h5 class="fw-bold mb-3">Status</h5>
+            <h2 class="h5 fw-bold mb-3">Readiness</h2>
             <div id="runtimeStatus" class="alert alert-secondary small">
                 Checking local AI services...
             </div>
@@ -183,7 +199,9 @@
         (function draw() {
             analyser.getByteFrequencyData(data);
             const average = data.reduce((a,b) => a+b, 0) / data.length;
-            document.getElementById("level").style.width = Math.min(100, average) + "%";
+            const levelBar = document.getElementById("level");
+            levelBar.style.width = Math.min(100, average) + "%";
+            levelBar.parentElement.setAttribute("aria-valuenow", Math.round(Math.min(100, average)));
             requestAnimationFrame(draw);
         })();
     }).catch(() => {

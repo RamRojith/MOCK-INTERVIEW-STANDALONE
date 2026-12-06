@@ -22,6 +22,14 @@ def switch_user_data(Employee_id):
 
 
 @register.filter
+def is_student(user):
+    """Return True only for student accounts (see access service)."""
+    from mock_interview.services.access import is_student_user as _check
+
+    return _check(user)
+
+
+@register.filter
 def is_faculty_or_hod(user):
     """Return True only for Faculty/HOD roles (see access service)."""
     from mock_interview.services.access import is_faculty_or_hod as _check

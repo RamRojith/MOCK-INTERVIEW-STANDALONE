@@ -12,6 +12,9 @@
 /* ---- Hide ERP chrome while the interview room is active ---------------- */
 html.mi-interview-shell .main-header,
 html.mi-interview-shell .sidebar,
+html.mi-interview-shell .app-sidebar,
+html.mi-interview-shell .app-topbar,
+html.mi-interview-shell .app-sidebar-backdrop,
 html.mi-interview-shell .mobile-overlay,
 html.mi-interview-shell .profile-popup,
 html.mi-interview-shell .faculty-chatbot,
@@ -26,17 +29,23 @@ html.mi-interview-shell {
 html.mi-interview-shell body {
   margin: 0;
   overflow: hidden;
-  background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+  background: linear-gradient(135deg, #0f2b2a 0%, #14201f 100%);
 }
 
 /* Expand the base <main> to fill the entire viewport (no sidebar offset) */
-html.mi-interview-shell .main-content {
+html.mi-interview-shell .main-content,
+html.mi-interview-shell .app-main,
+html.mi-interview-shell .page-container {
   margin: 0 !important;
   padding: 0 !important;
   width: 100%;
   max-width: none;
   min-height: 100vh;
   min-height: 100dvh;
+}
+
+html.mi-interview-shell .app-frame {
+  margin-left: 0 !important;
 }
 
 /* ---- Interview shell layout ------------------------------------------- */
@@ -61,7 +70,7 @@ html.mi-interview-shell .main-content {
   justify-content: space-between;
   gap: 1rem;
   padding: 0 1.25rem;
-  background: linear-gradient(90deg, #1a4b8c 0%, #2c5aa0 55%, #2694ff 100%);
+  background: linear-gradient(90deg, #0f5c54 0%, #0c6a5f 55%, #0a4540 100%);
   color: #fff;
   box-shadow: 0 6px 18px rgba(15, 23, 42, 0.35);
   z-index: 5;
@@ -101,7 +110,7 @@ html.mi-interview-shell .main-content {
 }
 
 .mi-topbar-brand i {
-  color: var(--rit-secondary, #f8b739);
+  color: var(--rit-secondary, #e9a23b);
 }
 
 .mi-topbar-chip {
@@ -134,7 +143,7 @@ html.mi-interview-shell .main-content {
 }
 
 .mi-topbar-mid .mi-topbar-progress i {
-  color: var(--rit-secondary, #f8b739);
+  color: var(--rit-secondary, #e9a23b);
   margin-right: 0.3rem;
 }
 
@@ -152,7 +161,7 @@ html.mi-interview-shell .main-content {
 }
 
 .mi-timer i {
-  color: var(--rit-secondary, #f8b739);
+  color: var(--rit-secondary, #e9a23b);
 }
 
 #miFullscreenBtn {
@@ -215,7 +224,7 @@ html.mi-interview-shell .main-content {
   font-size: 0.95rem;
   color: var(--rit-dark, #2d3748);
   border-bottom: 1px solid var(--rit-border, #e2e8f0);
-  background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+  background: linear-gradient(135deg, #fbf9f4 0%, #f4f1ea 100%);
 }
 
 .mi-panel-head i {

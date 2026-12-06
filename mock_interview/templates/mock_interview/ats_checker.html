@@ -1,57 +1,54 @@
 {% extends "base.html" %}
 {% load static %}
+{% block page_label %}Resume check{% endblock %}
 {% block content %}
-<style>
-  .ats-zone {
-    border: 2px dashed var(--rit-border, #c9dbf0);
-    border-radius: 14px;
-    padding: 2.4rem 1.5rem;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color .2s ease, background .2s ease;
-  }
-  .ats-zone:hover, .ats-zone.dragover {
-    border-color: var(--rit-primary, #1a4b8c);
-    background: #f8faff;
-  }
-  .ats-zone i { color: var(--rit-primary, #1a4b8c); }
-</style>
-
-<div class="text-center mb-4">
-  <h3 class="fw-bold"><i class="fas fa-file-check me-2"></i>ATS Resume Checker</h3>
-  <p class="text-muted">Check how ATS-friendly your resume is and download a corrected version.</p>
+<div class="page-header">
+    <div class="page-header-main">
+        <span class="page-eyebrow">ATS resume checker</span>
+        <h1 class="page-title">Make your resume ATS-ready</h1>
+        <p class="page-subtitle">Check keyword coverage against a job description, review the score breakdown, and download a corrected PDF or DOCX. Nothing is invented into your resume.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="{% url 'mock_interview:dashboard' %}">
+            <i class="fas fa-arrow-left me-1" aria-hidden="true"></i>Dashboard
+        </a>
+    </div>
 </div>
 
-{% if messages %}
-  {% for message in messages %}<div class="alert alert-warning">{{ message }}</div>{% endfor %}
-{% endif %}
 {% if error %}
-  <div class="alert alert-danger">{{ error }}</div>
+  <div class="alert alert-danger" role="alert">{{ error }}</div>
 {% endif %}
 
-<form class="content-card" method="post" enctype="multipart/form-data" style="max-width: 900px; margin: 0 auto;">
+<form class="content-card" method="post" enctype="multipart/form-data" style="max-width: 900px;">
   {% csrf_token %}
   <div class="row g-3">
     <div class="col-12">
-      <label class="form-label fw-semibold" for="resume">Upload your resume (PDF or DOCX)</label>
-      <div class="ats-zone" id="atsZone">
-        <i class="fas fa-cloud-upload-alt fa-3x mb-3"></i>
-        <div class="fw-semibold">Drag &amp; drop or click to choose</div>
-        <div class="text-muted small">Max 5 MB. PDF and DOCX only.</div>
-        <input class="form-control mt-3 d-none" type="file" id="resume" name="resume"
-               accept=".pdf,.docx" required>
+      <label class="form-label" for="resume">Upload your resume (PDF or DOCX)</label>
+      <div class="dropzone" id="atsZone" role="button" tabindex="0"
+           aria-controls="resume" aria-label="Upload resume. Drag and drop, or press Enter to choose a PDF or DOCX file up to 5 megabytes.">
+        <span class="dropzone-icon"><i class="fas fa-cloud-arrow-up" aria-hidden="true"></i></span>
+        <span class="dropzone-title">Drag &amp; drop your resume here</span>
+        <span class="dropzone-hint">or press Enter to choose a file</span>
+        <input class="visually-hidden" type="file" id="resume" name="resume"
+               accept=".pdf,.docx" required tabindex="-1">
+        <span class="dropzone-hint">PDF or DOCX · maximum 5 MB</span>
       </div>
-      <div class="form-text" id="atsFileName"></div>
+      <div class="file-chip d-none" id="atsFileChip" aria-live="polite">
+        <i class="fas fa-file-lines text-primary" aria-hidden="true"></i>
+        <span id="atsFileName" class="text-truncate"></span>
+        <span id="atsFileSize" class="text-muted ms-auto"></span>
+      </div>
+      <div class="form-text text-danger d-none" id="atsFileError" role="alert"></div>
     </div>
     <div class="col-md-7">
-      <label class="form-label fw-semibold" for="target_role">Target job title (optional)</label>
+      <label class="form-label" for="target_role">Target job title (optional)</label>
       <input class="form-control" id="target_role" name="target_role" type="text"
              maxlength="200" value="{{ target_role|default:'' }}"
              placeholder="e.g. Backend Developer">
       <div class="form-text">Used for the objective and the fact-checked wording pass. Leave empty to derive it from the job description or resume.</div>
     </div>
     <div class="col-md-5">
-      <label class="form-label fw-semibold" for="career_level">Career level</label>
+      <label class="form-label" for="career_level">Career level</label>
       <select class="form-select" id="career_level" name="career_level">
         <option value="auto" {% if career_level == "auto" or not career_level %}selected{% endif %}>Auto-detect from resume</option>
         <option value="fresher" {% if career_level == "fresher" %}selected{% endif %}>Fresher</option>
@@ -61,30 +58,36 @@
       <div class="form-text">Controls an objective versus a professional summary.</div>
     </div>
     <div class="col-12">
-      <label class="form-label fw-semibold" for="job_description">Job description (optional)</label>
+      <label class="form-label" for="job_description">Job description (optional)</label>
       <textarea class="form-control" id="job_description" name="job_description" rows="5"
                 maxlength="8000" placeholder="Paste the target job description to match keywords. Leave empty for a general ATS review.">{{ job_description|default:'' }}</textarea>
       <div class="form-text">Keywords from this description are checked against your resume; they are never invented into it.</div>
     </div>
   </div>
-  <div class="d-flex justify-content-between mt-4">
+  <div class="d-flex justify-content-between align-items-center mt-4 gap-2 flex-wrap">
     <a class="btn btn-outline-secondary" href="{% url 'mock_interview:dashboard' %}">Back to dashboard</a>
-    <button class="btn btn-primary px-4" type="submit">Analyze my resume</button>
+    <button class="btn btn-primary px-4" type="submit" id="atsSubmit">
+      <i class="fas fa-wand-magic-sparkles me-1" aria-hidden="true"></i>Analyze my resume
+    </button>
   </div>
 </form>
 
 {% if existing_checks %}
-<div class="content-card mt-4" style="max-width: 900px; margin: 1.5rem auto 0;">
-  <h5 class="fw-bold mb-3"><i class="fas fa-history me-2"></i>Previous checks</h5>
+<div class="content-card mt-4" style="max-width: 900px;">
+  <h2 class="h5 fw-bold mb-3"><i class="fas fa-history me-2" aria-hidden="true"></i>Previous checks</h2>
   <div class="list-group">
     {% for check in existing_checks %}
     <a href="{% url 'mock_interview:ats_report' public_id=check.public_id %}"
-       class="list-group-item list-group-item-action d-flex justify-content-between align-items-center">
-      <span><i class="fas fa-file-alt me-2"></i>{{ check.source_resume.original_filename }}</span>
-      <span class="text-muted small">
-        {% if check.status == "ready" %}{{ check.score }}/100{% else %}{{ check.status }}{% endif %}
-        &middot; {{ check.created_at|date:"d M Y" }}
-        <i class="fas fa-chevron-right ms-2"></i>
+       class="list-group-item list-group-item-action d-flex justify-content-between align-items-center gap-2">
+      <span class="text-truncate"><i class="fas fa-file-alt me-2 text-muted" aria-hidden="true"></i>{{ check.source_resume.original_filename }}</span>
+      <span class="text-muted small text-nowrap">
+        {% if check.status == "ready" %}
+          <span class="badge badge-soft-info me-1">{{ check.score }}/100</span>
+        {% else %}
+          <span class="badge badge-soft-neutral me-1">{{ check.status }}</span>
+        {% endif %}
+        {{ check.created_at|date:"d M Y" }}
+        <i class="fas fa-chevron-right ms-2" aria-hidden="true"></i>
       </span>
     </a>
     {% endfor %}
@@ -93,19 +96,77 @@
 {% endif %}
 
 <script>
-  const zone = document.getElementById('atsZone');
-  const input = document.getElementById('resume');
-  const fileName = document.getElementById('atsFileName');
-  zone.addEventListener('click', () => input.click());
-  zone.addEventListener('dragover', e => { e.preventDefault(); zone.classList.add('dragover'); });
-  zone.addEventListener('dragleave', () => zone.classList.remove('dragover'));
-  zone.addEventListener('drop', e => {
-    e.preventDefault();
-    zone.classList.remove('dragover');
-    if (e.dataTransfer.files.length) { input.files = e.dataTransfer.files; }
-  });
-  input.addEventListener('change', () => {
-    fileName.textContent = input.files.length ? input.files[0].name : '';
-  });
+  (function () {
+    var zone = document.getElementById('atsZone');
+    var input = document.getElementById('resume');
+    var chip = document.getElementById('atsFileChip');
+    var nameEl = document.getElementById('atsFileName');
+    var sizeEl = document.getElementById('atsFileSize');
+    var errorEl = document.getElementById('atsFileError');
+    var submit = document.getElementById('atsSubmit');
+    if (!zone || !input) return;
+
+    function showError(message) {
+      errorEl.textContent = message;
+      errorEl.classList.toggle('d-none', !message);
+    }
+
+    function validate() {
+      var file = input.files && input.files[0];
+      if (!file) {
+        chip.classList.add('d-none');
+        showError('');
+        submit.disabled = true;
+        return false;
+      }
+      var name = file.name.toLowerCase();
+      var okType = name.endsWith('.pdf') || name.endsWith('.docx');
+      var okSize = file.size <= 5 * 1024 * 1024;
+      nameEl.textContent = file.name;
+      sizeEl.textContent = (file.size / 1024 / 1024).toFixed(2) + ' MB';
+      chip.classList.remove('d-none');
+      showError(!okType ? 'Choose a PDF or DOCX file.' : (!okSize ? 'File is larger than 5 MB.' : ''));
+      submit.disabled = !(okType && okSize);
+      return okType && okSize;
+    }
+
+    zone.addEventListener('click', function (event) {
+      if (event.target.closest('label, button, input')) return;
+      input.click();
+    });
+    zone.addEventListener('keydown', function (event) {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        input.click();
+      }
+    });
+    ['dragenter', 'dragover'].forEach(function (name) {
+      zone.addEventListener(name, function (event) {
+        event.preventDefault();
+        zone.classList.add('is-dragover');
+      });
+    });
+    ['dragleave', 'drop'].forEach(function (name) {
+      zone.addEventListener(name, function () { zone.classList.remove('is-dragover'); });
+    });
+    zone.addEventListener('drop', function (event) {
+      event.preventDefault();
+      if (event.dataTransfer.files.length) {
+        input.files = event.dataTransfer.files;
+        validate();
+      }
+    });
+    input.addEventListener('change', validate);
+    document.querySelector('form[enctype="multipart/form-data"]').addEventListener('submit', function (event) {
+      if (!validate()) {
+        event.preventDefault();
+        input.focus();
+        return;
+      }
+      submit.disabled = true;
+      submit.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Analyzing…';
+    });
+    submit.disabled = true;
+  })();
 </script>
 {% endblock %}

@@ -1,81 +1,96 @@
 {% extends "base.html" %}
+{% load static %}
+{% block page_label %}Leaderboard{% endblock %}
 {% block content %}
-<div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
-    <div>
-        <h4 class="fw-bold mb-1"><i class="fas fa-trophy me-2 text-warning"></i>{{ scope_type|capfirst }}wise Performance Leaderboard</h4>
+<div class="page-header">
+    <div class="page-header-main">
+        <span class="page-eyebrow">{{ scope_type|capfirst }} leaderboard</span>
+        <h1 class="page-title">Performance leaderboard</h1>
         <nav aria-label="breadcrumb">
-            <ol class="breadcrumb mb-0">
-                <li class="breadcrumb-item"><a href="{% url 'mock_interview:mentor_ca_reports' %}">Mentor / CA Reports</a></li>
-                <li class="breadcrumb-item active">{{ scope }}</li>
+            <ol class="breadcrumb mt-2">
+                <li class="breadcrumb-item"><a href="{% url 'mock_interview:mentor_ca_reports' %}">Mentor / CA reports</a></li>
+                <li class="breadcrumb-item active" aria-current="page">{{ scope }}</li>
             </ol>
         </nav>
+        <p class="page-subtitle mb-0">
+            {{ roster_label|safe }} &middot;
+            <span class="badge badge-soft-neutral">{{ scope }}</span>
+        </p>
     </div>
-    <a href="{% url 'mock_interview:mentor_ca_reports' %}" class="btn btn-outline-secondary">
-        <i class="fas fa-arrow-left me-1"></i>Back to Dashboard
-    </a>
+    <div class="page-actions">
+        <a href="{% url 'mock_interview:mentor_ca_reports' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-arrow-left me-1" aria-hidden="true"></i>Back to dashboard
+        </a>
+    </div>
 </div>
 
-<p class="text-muted mb-4">
-    <i class="fas fa-users me-1"></i>{{ roster_label|safe }}
-    &middot;
-    <span class="badge {% if scope_type == 'domain' %}bg-info-subtle text-dark border{% else %}bg-light text-dark border{% endif %}">
-        {{ scope }}
-    </span>
-</p>
-
 <div class="row g-3 mb-4">
-    <div class="col-md-3 col-sm-6">
-        <div class="content-card h-100 mb-0">
-            <div class="text-muted small fw-semibold">Students Completed</div>
-            <div class="fs-2 fw-bold">{{ total }}</div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card-head">
+                <span class="stat-label">Students completed</span>
+                <span class="stat-icon"><i class="fas fa-user-graduate" aria-hidden="true"></i></span>
+            </div>
+            <span class="stat-value">{{ total }}</span>
         </div>
     </div>
-    <div class="col-md-3 col-sm-6">
-        <div class="content-card h-100 mb-0">
-            <div class="text-muted small fw-semibold">Average Score</div>
-            <div class="fs-2 fw-bold">{{ avg_score|default:"&mdash;" }}</div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card-head">
+                <span class="stat-label">Average score</span>
+                <span class="stat-icon"><i class="fas fa-chart-line" aria-hidden="true"></i></span>
+            </div>
+            <span class="stat-value">{{ avg_score|default:"—" }}</span>
         </div>
     </div>
-    <div class="col-md-3 col-sm-6">
-        <div class="content-card h-100 mb-0">
-            <div class="text-muted small fw-semibold">Top Performer</div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card-head">
+                <span class="stat-label">Top performer</span>
+                <span class="stat-icon"><i class="fas fa-trophy" aria-hidden="true"></i></span>
+            </div>
             {% if best %}
-            <div class="fs-5 fw-bold">{{ best.name }}</div>
-            <div class="text-muted small">{{ best.reg_no }} &middot; {{ best.overall_score }} pts</div>
+            <span class="stat-value fs-5">{{ best.name }}</span>
+            <span class="stat-meta">{{ best.reg_no }} &middot; {{ best.overall_score }} pts</span>
             {% else %}
-            <div class="fs-5 fw-bold text-muted">&mdash;</div>
+            <span class="stat-value">—</span>
             {% endif %}
         </div>
     </div>
-    <div class="col-md-3 col-sm-6">
-        <div class="content-card h-100 mb-0">
-            <div class="text-muted small fw-semibold">Performance Mix</div>
-            <div class="small">
-                <span class="badge bg-success">{{ distribution.excellent }} Excellent</span>
-                <span class="badge bg-info">{{ distribution.good }} Good</span>
-                <span class="badge bg-warning text-dark">{{ distribution.average }} Average</span>
-                <span class="badge bg-danger">{{ distribution.needs_improvement }} Needs Work</span>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <div class="stat-card-head">
+                <span class="stat-label">Performance mix</span>
+                <span class="stat-icon"><i class="fas fa-layer-group" aria-hidden="true"></i></span>
+            </div>
+            <div class="d-flex flex-wrap gap-1">
+                <span class="badge badge-soft-success">{{ distribution.excellent }} Excellent</span>
+                <span class="badge badge-soft-info">{{ distribution.good }} Good</span>
+                <span class="badge badge-soft-warning">{{ distribution.average }} Average</span>
+                <span class="badge badge-soft-danger">{{ distribution.needs_improvement }} Needs work</span>
             </div>
         </div>
     </div>
 </div>
 
 <div class="content-card">
-    <h5 class="fw-bold mb-1">Leaderboard</h5>
+    <h2 class="h5 fw-bold mb-1">Rankings</h2>
     <p class="text-muted small mb-3">Ranked by each student's latest overall score for this {{ scope_type }} (report score preferred). Ties share a rank.</p>
+    {% if rows %}
     <div class="table-responsive">
         <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
+            <caption class="visually-hidden">Student leaderboard ranked by overall score</caption>
+            <thead>
                 <tr>
-                    <th class="text-center">Rank</th>
-                    <th>Student</th>
-                    <th>Register No</th>
-                    <th>Dept</th>
-                    <th>Section</th>
-                    <th class="text-center">Attempts</th>
-                    <th class="text-center">Overall Score</th>
-                    <th>Completed</th>
-                    <th class="text-end">Action</th>
+                    <th scope="col" class="text-center">Rank</th>
+                    <th scope="col">Student</th>
+                    <th scope="col">Register no.</th>
+                    <th scope="col">Dept</th>
+                    <th scope="col">Section</th>
+                    <th scope="col" class="text-center">Attempts</th>
+                    <th scope="col" class="text-center">Overall score</th>
+                    <th scope="col">Completed</th>
+                    <th scope="col" class="text-end"><span class="visually-hidden">Report</span></th>
                 </tr>
             </thead>
             <tbody>
@@ -83,13 +98,13 @@
                 <tr>
                     <td class="text-center">
                         <span class="badge fs-6 {{ row.rank_badge }}">
-                            {{ row.rank }}{% if row.rank == 1 %} <i class="fas fa-crown"></i>{% endif %}
+                            {{ row.rank }}{% if row.rank == 1 %} <i class="fas fa-crown" aria-label="Top rank"></i>{% endif %}
                         </span>
                     </td>
                     <td><strong>{{ row.name }}</strong></td>
                     <td><span class="text-muted">{{ row.reg_no }}</span></td>
                     <td>{{ row.department }}</td>
-                    <td>{{ row.section|default:"&mdash;" }}</td>
+                    <td>{{ row.section|default:"—" }}</td>
                     <td class="text-center">{{ row.attempts }}</td>
                     <td class="text-center">
                         <span class="badge fs-6 {{ row.band_badge }}">{{ row.overall_score }}</span>
@@ -104,23 +119,23 @@
                     <td class="text-end">
                         {% if row.report_public_id %}
                         <a class="btn btn-sm btn-outline-primary" href="{% url 'mock_interview:mentor_ca_report_detail' session_public_id=row.report_public_id %}">
-                            <i class="fas fa-file-alt me-1"></i>View Report
+                            <i class="fas fa-file-alt me-1" aria-hidden="true"></i>View report
                         </a>
                         {% else %}
-                        <button class="btn btn-sm btn-outline-secondary" disabled>View Report</button>
+                        <button class="btn btn-sm btn-outline-secondary" disabled>View report</button>
                         {% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr>
-                    <td colspan="9" class="text-center text-muted py-5">
-                        <i class="fas fa-inbox fa-2x mb-2 d-block"></i>
-                        No completed interviews found for this {{ scope_type }}.
                     </td>
                 </tr>
                 {% endfor %}
             </tbody>
         </table>
     </div>
+    {% else %}
+    <div class="empty-state">
+        <span class="empty-state-icon"><i class="fas fa-inbox" aria-hidden="true"></i></span>
+        <h3 class="empty-state-title">No completed interviews yet</h3>
+        <p class="empty-state-text">No completed interviews found for this {{ scope_type }}. Rankings appear once students finish their interviews.</p>
+    </div>
+    {% endif %}
 </div>
 {% endblock %}

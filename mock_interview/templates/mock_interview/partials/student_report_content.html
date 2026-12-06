@@ -10,36 +10,27 @@ page and the HOD report detail page. Expects in context:
 {% if report %}
 <div class="row g-3 mb-4">
     <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="text-muted small">Overall Score</div>
-                <div class="display-6 fw-bold text-primary">{{ report.overall_score }}</div>
-                <div class="text-muted">/100</div>
-            </div>
+        <div class="stat-card">
+            <span class="stat-label">Overall score</span>
+            <span class="stat-value">{{ report.overall_score }}<span class="fs-5 text-muted"> / 100</span></span>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="text-muted small">Content</div>
-                <div class="display-6 fw-bold text-success">{{ report.technical_score }}</div>
-                <div class="text-muted">/100</div>
-            </div>
+        <div class="stat-card">
+            <span class="stat-label">Content</span>
+            <span class="stat-value">{{ report.technical_score }}<span class="fs-5 text-muted"> / 100</span></span>
         </div>
     </div>
     <div class="col-md-4">
-        <div class="card h-100">
-            <div class="card-body">
-                <div class="text-muted small">Communication</div>
-                <div class="display-6 fw-bold text-info">{{ report.communication_score }}</div>
-                <div class="text-muted">/100</div>
-            </div>
+        <div class="stat-card">
+            <span class="stat-label">Communication</span>
+            <span class="stat-value">{{ report.communication_score }}<span class="fs-5 text-muted"> / 100</span></span>
         </div>
     </div>
 </div>
 
 <div class="content-card mb-4">
-    <h5 class="fw-bold mb-2">Summary</h5>
+    <h2 class="h5 fw-bold mb-2">Summary</h2>
     <p class="mb-0">{{ report.summary }}</p>
 </div>
 
@@ -48,7 +39,7 @@ page and the HOD report detail page. Expects in context:
     <div class="col-md-6">
         <div class="card h-100">
             <div class="card-body">
-                <h5 class="fw-bold text-success"><i class="fas fa-check-circle me-1"></i>Strengths</h5>
+                <h2 class="h5 fw-bold text-success"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>Strengths</h2>
                 <ul class="mb-0">{% for item in report.strengths %}<li>{{ item }}</li>{% endfor %}</ul>
             </div>
         </div>
@@ -56,7 +47,7 @@ page and the HOD report detail page. Expects in context:
     <div class="col-md-6">
         <div class="card h-100">
             <div class="card-body">
-                <h5 class="fw-bold text-danger"><i class="fas fa-exclamation-triangle me-1"></i>Improvement Areas</h5>
+                <h2 class="h5 fw-bold text-danger"><i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>Improvement areas</h2>
                 <ul class="mb-0">{% for item in report.improvement_areas %}<li>{{ item }}</li>{% endfor %}</ul>
             </div>
         </div>
@@ -66,7 +57,7 @@ page and the HOD report detail page. Expects in context:
 
 {% if report.learning_plan %}
 <div class="content-card mb-4">
-    <h5 class="fw-bold"><i class="fas fa-road me-1"></i>Learning Plan</h5>
+    <h2 class="h5 fw-bold"><i class="fas fa-road me-1" aria-hidden="true"></i>Learning plan</h2>
     <ol class="mb-0">{% for item in report.learning_plan %}<li>{{ item }}</li>{% endfor %}</ol>
 </div>
 {% endif %}
@@ -74,23 +65,23 @@ page and the HOD report detail page. Expects in context:
 {% with swot=report.swot_analysis %}
 {% if swot.strengths or swot.weaknesses or swot.opportunities or swot.threats %}
 <div class="content-card mb-4">
-    <h5 class="fw-bold mb-1"><i class="fas fa-th-large me-1"></i>SWOT Analysis</h5>
-    <p class="small text-muted mb-3">Strengths and Weaknesses reflect this interview; Opportunities and Threats look ahead to future interviews. Practice guidance only — not a placement or hiring decision.</p>
+    <h2 class="h5 fw-bold mb-1"><i class="fas fa-table-cells-large me-1" aria-hidden="true"></i>SWOT analysis</h2>
+    <p class="small text-muted mb-3">Strengths and weaknesses reflect this interview; opportunities and threats look ahead to future interviews. Practice guidance only — not a placement or hiring decision.</p>
     <div class="row g-3">
-        <div class="col-md-6"><div class="border rounded h-100 p-3">
-            <h6 class="fw-bold text-success">Strengths</h6>
+        <div class="col-md-6"><div class="border rounded h-100 p-3" style="background:#e7f4ec;border-color:#bfe3cd!important;">
+            <h3 class="h6 fw-bold" style="color:#0f6230;">Strengths</h3>
             <ul class="mb-0 small">{% for item in swot.strengths %}<li>{{ item }}</li>{% empty %}<li>&mdash;</li>{% endfor %}</ul>
         </div></div>
-        <div class="col-md-6"><div class="border rounded h-100 p-3">
-            <h6 class="fw-bold text-danger">Weaknesses</h6>
+        <div class="col-md-6"><div class="border rounded h-100 p-3" style="background:var(--rit-accent-soft);border-color:#eccabf!important;">
+            <h3 class="h6 fw-bold" style="color:#8f1b12;">Weaknesses</h3>
             <ul class="mb-0 small">{% for item in swot.weaknesses %}<li>{{ item }}</li>{% empty %}<li>&mdash;</li>{% endfor %}</ul>
         </div></div>
-        <div class="col-md-6"><div class="border rounded h-100 p-3">
-            <h6 class="fw-bold text-primary">Opportunities</h6>
+        <div class="col-md-6"><div class="border rounded h-100 p-3" style="background:var(--rit-primary-soft);border-color:#c6ded8!important;">
+            <h3 class="h6 fw-bold" style="color:var(--rit-primary-strong);">Opportunities</h3>
             <ul class="mb-0 small">{% for item in swot.opportunities %}<li>{{ item }}</li>{% empty %}<li>&mdash;</li>{% endfor %}</ul>
         </div></div>
-        <div class="col-md-6"><div class="border rounded h-100 p-3">
-            <h6 class="fw-bold text-warning">Threats</h6>
+        <div class="col-md-6"><div class="border rounded h-100 p-3" style="background:var(--rit-secondary-soft);border-color:#efd7a7!important;">
+            <h3 class="h6 fw-bold" style="color:#7a4d06;">Threats</h3>
             <ul class="mb-0 small">{% for item in swot.threats %}<li>{{ item }}</li>{% empty %}<li>&mdash;</li>{% endfor %}</ul>
         </div></div>
     </div>
@@ -100,13 +91,13 @@ page and the HOD report detail page. Expects in context:
 
 {% if questions %}
 <div class="content-card">
-    <h5 class="fw-bold mb-3"><i class="fas fa-list-ol me-2"></i>Question-by-Question Analysis</h5>
+    <h2 class="h5 fw-bold mb-3"><i class="fas fa-list-ol me-2" aria-hidden="true"></i>Question-by-question analysis</h2>
     <div class="accordion" id="qAccordion">
         {% for q in questions %}
         <div class="accordion-item">
             <h2 class="accordion-header">
                 <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#fq{{ q.pk }}">
-                    <span class="badge bg-primary me-2">{{ q.answer.evaluation.total_score }}/100</span>
+                    <span class="badge badge-soft-info me-2">{{ q.answer.evaluation.total_score }}/100</span>
                     Q{{ q.sequence_number }}: {{ q.question_text|truncatewords:15 }}
                 </button>
             </h2>
@@ -114,7 +105,7 @@ page and the HOD report detail page. Expects in context:
                 <div class="accordion-body">
                     <p><strong>Transcript:</strong></p>
                     <p class="bg-light p-3 rounded">{{ q.answer.corrected_transcript }}</p>
-                    <p><strong>Dimension Scores:</strong></p>
+                    <p><strong>Dimension scores:</strong></p>
                     <ul>{% for name, score in q.answer.evaluation.dimension_scores.items %}<li>{{ name|title }}: {{ score }}/10</li>{% endfor %}</ul>
                     {% if q.answer.evaluation.strengths %}
                         <p><strong>Strengths:</strong></p>
@@ -133,7 +124,9 @@ page and the HOD report detail page. Expects in context:
 {% endif %}
 
 {% else %}
-<div class="alert alert-info">
-    <i class="fas fa-info-circle me-2"></i>This interview has not been completed yet or the report is still being generated.
+<div class="empty-state">
+    <span class="empty-state-icon"><i class="fas fa-hourglass-half" aria-hidden="true"></i></span>
+    <h2 class="empty-state-title">Report not ready yet</h2>
+    <p class="empty-state-text">This interview has not been completed yet, or the report is still being generated.</p>
 </div>
 {% endif %}

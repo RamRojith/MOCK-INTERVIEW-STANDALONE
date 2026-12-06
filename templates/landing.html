@@ -1,0 +1,362 @@
+{% extends "base.html" %}
+{% load static %}
+
+{% block title %}Mock Interview — Curriculum-grounded practice, on your campus{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/marketing.css' %}">
+{% endblock %}
+
+{% block body_class %}app-body{% endblock %}
+{% block main_class %}landing-main{% endblock %}
+
+{% block nav_links %}
+    <a class="nav-link" href="#how">How it works</a>
+    <a class="nav-link" href="#capabilities">Capabilities</a>
+    <a class="nav-link" href="#roles">For your role</a>
+    <a class="nav-link" href="#privacy">Privacy</a>
+{% endblock %}
+
+{% block content %}
+<!-- Hero -->
+<section class="container">
+    <div class="hero-grid">
+        <div>
+            <span class="eyebrow">Campus-first interview practice</span>
+            <h1 class="display">Practice interviews that know <em>your</em> syllabus.</h1>
+            <p class="lede">
+                Mock Interview runs voice-first practice sessions grounded in the
+                documents your faculty upload — not generic question banks. Students
+                answer out loud, get an evidence-based score, and staff see exactly
+                where a cohort is ready and where it isn't.
+            </p>
+            <div class="cta-row">
+                {% if user.is_authenticated %}
+                    <a class="btn btn-primary btn-lg" href="{% url 'mock_interview:dashboard' %}">
+                        Go to dashboard <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i>
+                    </a>
+                {% else %}
+                    <a class="btn btn-primary btn-lg" href="{% url 'login_view' %}">
+                        Start practising <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i>
+                    </a>
+                {% endif %}
+                <a class="text-link" href="#how">
+                    See how it works <i class="fas fa-chevron-down" aria-hidden="true"></i>
+                </a>
+            </div>
+            <ul class="trust-row" aria-label="Platform qualities">
+                <li><i class="fas fa-book-open" aria-hidden="true"></i> Grounded in your course material</li>
+                <li><i class="fas fa-microphone" aria-hidden="true"></i> Voice-first, no typing</li>
+                <li><i class="fas fa-lock" aria-hidden="true"></i> Runs on your own infrastructure</li>
+            </ul>
+        </div>
+
+        <div class="hero-art">
+            <div class="console" role="img" aria-label="Interview console preview showing a curriculum-grounded question being answered by voice">
+                <div class="console-top">
+                    <span class="console-dot"></span>
+                    <span class="console-dot"></span>
+                    <span class="console-dot"></span>
+                    <span class="console-label ms-2">CS301 · Process Scheduling</span>
+                    <span class="console-timer">12:48</span>
+                </div>
+                <div class="console-body">
+                    <div class="console-chips">
+                        <span class="chip"><i class="fas fa-book-open" aria-hidden="true"></i> Slide 14</span>
+                        <span class="chip chip-soft">Round 2 of 5</span>
+                        <span class="chip chip-soft">Voice answer</span>
+                    </div>
+                    <p class="console-question">
+                        “Compare preemptive and non-preemptive scheduling. Which
+                        trade-off does your lecture note favour for interactive systems?”
+                    </p>
+                    <div class="console-wave" aria-hidden="true">
+                        <span></span><span></span><span></span><span></span>
+                        <span></span><span></span><span></span><span></span>
+                        <span></span><span></span><span></span><span></span>
+                    </div>
+                    <div class="console-scores">
+                        <div class="console-score"><span>Relevance</span><strong>8.6</strong></div>
+                        <div class="console-score"><span>Depth</span><strong>7.9</strong></div>
+                        <div class="console-score"><span>Clarity</span><strong>8.2</strong></div>
+                    </div>
+                </div>
+                <div class="console-footer">
+                    <span class="console-source"><i class="fas fa-link" aria-hidden="true"></i> Grounded in 11 chunks</span>
+                    <span class="recording">Recording</span>
+                </div>
+            </div>
+            <div class="console-float">
+                <span>Answer confidence</span>
+                <strong>Evidence-backed, not guessed</strong>
+                <div class="meter"><span style="width: 84%"></span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Capabilities / USP bento -->
+<section id="capabilities" class="landing-section">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Why it stands apart</span>
+                <h2 class="section-title">Not another question bank. A grounded interview engine.</h2>
+            </div>
+            <p class="section-note">
+                Every feature below exists because the honest feedback students need
+                is the kind that quotes the material they were actually taught.
+            </p>
+        </div>
+
+        <div class="usp-grid">
+            <article class="usp-card feature">
+                <span class="usp-icon"><i class="fas fa-book-open" aria-hidden="true"></i></span>
+                <h3>Questions grounded in your curriculum</h3>
+                <p>
+                    Faculty upload lecture notes, slides and handbooks. The platform
+                    retrieves the relevant passages and builds questions from that
+                    source, so practice matches the course — not the internet.
+                </p>
+                <div class="usp-proof">
+                    <span><i class="fas fa-check" aria-hidden="true"></i> Retrieval-grounded</span>
+                    <span><i class="fas fa-check" aria-hidden="true"></i> Chapter-aware</span>
+                    <span><i class="fas fa-check" aria-hidden="true"></i> Citable answers</span>
+                </div>
+            </article>
+
+            <article class="usp-card wide">
+                <span class="usp-icon"><i class="fas fa-microphone-lines" aria-hidden="true"></i></span>
+                <h3>Voice-first practice</h3>
+                <p>
+                    Speak naturally, get a transcript, review it, and receive a score on
+                    what you actually said. No forms, no typing under pressure.
+                </p>
+            </article>
+
+            <article class="usp-card half">
+                <span class="usp-icon"><i class="fas fa-id-card" aria-hidden="true"></i></span>
+                <h3>Resume-aware questions</h3>
+                <p>
+                    Upload a resume and the interviewer probes your projects and
+                    skills — the way a real technical round would.
+                </p>
+            </article>
+
+            <article class="usp-card half">
+                <span class="usp-icon"><i class="fas fa-shield-halved" aria-hidden="true"></i></span>
+                <h3>Private, local AI</h3>
+                <p>
+                    Speech, language and embedding models run on your own hardware.
+                    Student voice data does not leave campus.
+                </p>
+            </article>
+
+            <article class="usp-card half">
+                <span class="usp-icon"><i class="fas fa-file-circle-check" aria-hidden="true"></i></span>
+                <h3>ATS resume checker</h3>
+                <p>
+                    Score a resume against a real job description, catch parsing gaps,
+                    and export an improved copy — all before placement season.
+                </p>
+            </article>
+        </div>
+    </div>
+</section>
+
+<!-- How it works -->
+<section id="how" class="landing-section" style="background: #fbf9f4;">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">How it works</span>
+                <h2 class="section-title">From a folder of slides to a scored mock round.</h2>
+            </div>
+        </div>
+        <div class="how-grid">
+            <div class="step">
+                <span class="step-num">01</span>
+                <h3>Faculty upload the source</h3>
+                <p>Slides, notes, PDFs, DOCX or plain text — indexed into a private vector store with subject and chapter tags.</p>
+            </div>
+            <div class="step">
+                <span class="step-num">02</span>
+                <h3>Students practise by voice</h3>
+                <p>A timed interview asks grounded questions one at a time, records spoken answers and transcribes them.</p>
+            </div>
+            <div class="step">
+                <span class="step-num">03</span>
+                <h3>Everyone gets a report</h3>
+                <p>Students see per-round scores and feedback; faculty and HODs see cohort readiness, not individual gossip.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Grounding deep-dive -->
+<section class="landing-section grounding">
+    <div class="container">
+        <div class="grounding-grid">
+            <div>
+                <span class="eyebrow">The grounding difference</span>
+                <h2 class="section-title">Questions that can point back to the source.</h2>
+                <p class="section-note">
+                    Ungrounded AI invents plausible-sounding questions. Here every
+                    session is anchored to the documents a faculty member approved, so
+                    students can trust the feedback and staff can defend the result.
+                </p>
+                <ul class="doc-stack">
+                    <li class="doc-pill">
+                        <i class="fas fa-file-powerpoint" aria-hidden="true"></i>
+                        Unit 3 — Deadlocks and Scheduling
+                        <small>slides · indexed</small>
+                    </li>
+                    <li class="doc-pill">
+                        <i class="fas fa-file-lines" aria-hidden="true"></i>
+                        Lab handbook — Concurrency
+                        <small>notes · indexed</small>
+                    </li>
+                    <li class="doc-pill">
+                        <i class="fas fa-id-card" aria-hidden="true"></i>
+                        Student resume — final year
+                        <small>optional · private</small>
+                    </li>
+                </ul>
+            </div>
+            <div class="ground-card">
+                <div class="console-chips">
+                    <span class="chip"><i class="fas fa-book-open" aria-hidden="true"></i> Grounded</span>
+                    <span class="chip chip-soft">Difficulty: medium</span>
+                </div>
+                <p class="ground-question">
+                    “Your notes describe a banker's algorithm worked example. Walk me
+                    through the safe sequence and explain why the unsafe path fails.”
+                </p>
+                <div class="ground-meta">
+                    <span><i class="fas fa-quote-left" aria-hidden="true"></i> References 3 passages</span>
+                    <span><i class="fas fa-layer-group" aria-hidden="true"></i> Subject: CS301</span>
+                    <span><i class="fas fa-route" aria-hidden="true"></i> Follow-up: yes</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Roles -->
+<section id="roles" class="landing-section">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Built for the whole department</span>
+                <h2 class="section-title">One platform, three honest views.</h2>
+            </div>
+            <p class="section-note">
+                The same sessions produce a study tool for students, an early-warning
+                system for faculty, and readiness data for the HOD.
+            </p>
+        </div>
+        <div class="role-grid">
+            <div class="role-card students">
+                <h3>Students</h3>
+                <p>Practice as often as you like, on the material you were taught.</p>
+                <ul>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> Timed voice interviews with transcripts</li>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> Per-round scores and written feedback</li>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> ATS resume check before placements</li>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> Progress you can actually act on</li>
+                </ul>
+            </div>
+            <div class="role-card faculty">
+                <h3>Faculty</h3>
+                <p>Turn your own material into rehearsal, without inventing questions.</p>
+                <ul>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> Upload and index documents by chapter</li>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> Create timed interviews in a few clicks</li>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> See lowest-scoring topics across a class</li>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> Spot struggling students early</li>
+                </ul>
+            </div>
+            <div class="role-card institution">
+                <h3>HOD &amp; leadership</h3>
+                <p>Department-level readiness, without reading individual transcripts.</p>
+                <ul>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> Aggregate scores by subject and cohort</li>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> Participation and completion trends</li>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> Exportable reports for reviews</li>
+                    <li><i class="fas fa-circle" aria-hidden="true"></i> Privacy-preserving summaries</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Privacy -->
+<section id="privacy" class="landing-section" style="background: #fbf9f4;">
+    <div class="container">
+        <div class="section-head">
+            <div>
+                <span class="eyebrow">Privacy by architecture</span>
+                <h2 class="section-title">Student answers shouldn't leave campus to be scored.</h2>
+            </div>
+        </div>
+        <div class="privacy-strip">
+            <div class="privacy-item">
+                <i class="fas fa-server" aria-hidden="true"></i>
+                <div><strong>Self-hosted models</strong><span>Speech, language and embeddings run on your own machine or server.</span></div>
+            </div>
+            <div class="privacy-item">
+                <i class="fas fa-lock" aria-hidden="true"></i>
+                <div><strong>Private by default</strong><span>Voice data stays inside the deployment; no third-party API calls.</span></div>
+            </div>
+            <div class="privacy-item">
+                <i class="fas fa-user-shield" aria-hidden="true"></i>
+                <div><strong>Role-based access</strong><span>Students see their own results; staff see only what their role allows.</span></div>
+            </div>
+            <div class="privacy-item">
+                <i class="fas fa-graduation-cap" aria-hidden="true"></i>
+                <div><strong>Accountable feedback</strong><span>Grounded questions make scores explainable during academic review.</span></div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Final CTA -->
+<section class="landing-section">
+    <div class="container">
+        <div class="cta-band">
+            <h2>Stop rehearsing against question banks. Rehearse against your course.</h2>
+            <p>Sign in with your campus account to start a grounded, voice-first mock interview.</p>
+            <div class="cta-row">
+                {% if user.is_authenticated %}
+                    <a class="btn btn-primary btn-lg" href="{% url 'mock_interview:dashboard' %}">
+                        Open dashboard <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i>
+                    </a>
+                {% else %}
+                    <a class="btn btn-primary btn-lg" href="{% url 'login_view' %}">
+                        Sign in to practise <i class="fas fa-arrow-right ms-1" aria-hidden="true"></i>
+                    </a>
+                    <a class="btn btn-ghost btn-lg" href="#capabilities">Explore capabilities</a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block footer %}
+<footer class="landing-footer">
+    <div class="container footer-grid">
+        <span>© {% now "Y" %} Mock Interview · Campus-first practice</span>
+        <ul class="footer-links">
+            <li><a href="#capabilities">Capabilities</a></li>
+            <li><a href="#how">How it works</a></li>
+            <li><a href="#privacy">Privacy</a></li>
+            {% if user.is_authenticated %}
+                <li><a href="{% url 'mock_interview:dashboard' %}">Dashboard</a></li>
+            {% else %}
+                <li><a href="{% url 'login_view' %}">Sign in</a></li>
+            {% endif %}
+        </ul>
+    </div>
+</footer>
+{% endblock %}

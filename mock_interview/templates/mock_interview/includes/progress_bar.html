@@ -1,26 +1,28 @@
-<div class="d-flex justify-content-center gap-4 mb-4">
-    <div class="text-center {% if step >= 1 %}text-primary{% endif %} {% if step > 1 %}text-success{% endif %}">
-        <i class="{% if step > 1 %}fas fa-check-circle{% else %}far fa-circle{% endif %} fa-lg"></i>
-        <div class="small">Resume</div>
-    </div>
-    <div class="text-center {% if step >= 2 %}text-primary{% endif %} {% if step > 2 %}text-success{% endif %}">
-        <i class="{% if step > 2 %}fas fa-check-circle{% else %}far fa-circle{% endif %} fa-lg"></i>
-        <div class="small">Setup</div>
-    </div>
-    <div class="text-center {% if step >= 3 %}text-primary{% endif %} {% if step > 3 %}text-success{% endif %}">
-        <i class="{% if step > 3 %}fas fa-check-circle{% else %}far fa-circle{% endif %} fa-lg"></i>
-        <div class="small">Device Check</div>
-    </div>
-    <div class="text-center {% if step >= 4 %}text-primary{% endif %} {% if step > 4 %}text-success{% endif %}">
-        <i class="{% if step > 4 %}fas fa-check-circle{% else %}far fa-circle{% endif %} fa-lg"></i>
-        <div class="small">Instructions</div>
-    </div>
-    <div class="text-center {% if step >= 5 %}text-primary{% endif %} {% if step > 5 %}text-success{% endif %}">
-        <i class="{% if step > 5 %}fas fa-check-circle{% else %}far fa-circle{% endif %} fa-lg"></i>
-        <div class="small">Interview</div>
-    </div>
-    <div class="text-center {% if step >= 6 %}text-primary{% endif %} {% if step > 6 %}text-success{% endif %}">
-        <i class="{% if step > 6 %}fas fa-check-circle{% else %}far fa-circle{% endif %} fa-lg"></i>
-        <div class="small">Report</div>
-    </div>
-</div>
+<nav class="mi-steps mb-4" aria-label="Interview progress">
+    <ol class="mi-steps-list">
+        <li class="mi-step {% if step > 1 %}is-done{% elif step == 1 %}is-current{% endif %}" {% if step == 1 %}aria-current="step"{% endif %}>
+            <span class="mi-step-icon"><i class="{% if step > 1 %}fas fa-check{% else %}fas fa-file-lines{% endif %}" aria-hidden="true"></i></span>
+            <span class="mi-step-label">Resume</span>
+        </li>
+        <li class="mi-step {% if step > 2 %}is-done{% elif step == 2 %}is-current{% endif %}" {% if step == 2 %}aria-current="step"{% endif %}>
+            <span class="mi-step-icon"><i class="{% if step > 2 %}fas fa-check{% else %}fas fa-sliders{% endif %}" aria-hidden="true"></i></span>
+            <span class="mi-step-label">Setup</span>
+        </li>
+        <li class="mi-step {% if step > 3 %}is-done{% elif step == 3 %}is-current{% endif %}" {% if step == 3 %}aria-current="step"{% endif %}>
+            <span class="mi-step-icon"><i class="{% if step > 3 %}fas fa-check{% else %}fas fa-video{% endif %}" aria-hidden="true"></i></span>
+            <span class="mi-step-label">Device check</span>
+        </li>
+        <li class="mi-step {% if step > 4 %}is-done{% elif step == 4 %}is-current{% endif %}" {% if step == 4 %}aria-current="step"{% endif %}>
+            <span class="mi-step-icon"><i class="{% if step > 4 %}fas fa-check{% else %}fas fa-file-signature{% endif %}" aria-hidden="true"></i></span>
+            <span class="mi-step-label">Instructions</span>
+        </li>
+        <li class="mi-step {% if step > 5 %}is-done{% elif step == 5 %}is-current{% endif %}" {% if step == 5 %}aria-current="step"{% endif %}>
+            <span class="mi-step-icon"><i class="{% if step > 5 %}fas fa-check{% else %}fas fa-microphone{% endif %}" aria-hidden="true"></i></span>
+            <span class="mi-step-label">Interview</span>
+        </li>
+        <li class="mi-step {% if step > 6 %}is-done{% elif step == 6 %}is-current{% endif %}" {% if step == 6 %}aria-current="step"{% endif %}>
+            <span class="mi-step-icon"><i class="{% if step > 6 %}fas fa-check{% else %}fas fa-chart-line{% endif %}" aria-hidden="true"></i></span>
+            <span class="mi-step-label">Report</span>
+        </li>
+    </ol>
+</nav>

@@ -3,8 +3,17 @@ from django.contrib.auth import views as auth_views
 from django.urls import include, path
 from django.views.generic import RedirectView
 
+from mock_interview.views import health as health_views
+from mock_interview.views import landing as landing_views
+
 urlpatterns = [
     path("admin/", admin.site.urls),
+    # Operational probes. Both spellings are registered so a monitor hitting
+    # either one gets the JSON body directly instead of an APPEND_SLASH 301.
+    path("health", health_views.liveness, name="health"),
+    path("health/", health_views.liveness),
+    path("health/ready", health_views.readiness, name="health_ready"),
+    path("health/ready/", health_views.readiness),
     # The standalone app is self-contained; mount it at the same path the ERP
     # used so all existing ``{% url 'mock_interview:...' %}`` tags keep working.
     path(
@@ -26,9 +35,5 @@ urlpatterns = [
         ),
         name="faculty_dashboard",
     ),
-    path(
-        "",
-        RedirectView.as_view(pattern_name="mock_interview:dashboard", permanent=False),
-        name="home",
-    ),
+    path("", landing_views.landing, name="home"),
 ]

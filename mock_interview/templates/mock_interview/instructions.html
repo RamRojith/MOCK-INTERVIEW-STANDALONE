@@ -1,27 +1,69 @@
 {% extends "base.html" %}
 {% load static %}
+{% block page_label %}Instructions{% endblock %}
 {% block content %}
-<div class="text-center mb-4">
-    <h3 class="fw-bold">Instructions and consent</h3>
-    <p class="text-muted">{{ session.role }} · {{ session.interview_round }} · {{ session.question_count }} questions</p>
+<div class="page-header">
+    <div class="page-header-main">
+        <span class="page-eyebrow">Step 4 · Consent</span>
+        <h1 class="page-title">Instructions and consent</h1>
+        <p class="page-subtitle">{{ session.role }} · {{ session.interview_round }} · {{ session.question_count }} questions. Review the rules and confirm each consent item before the interview starts.</p>
+    </div>
+    <div class="page-actions">
+        <a class="btn btn-outline-secondary" href="{% url 'mock_interview:device_check' session.public_id %}">
+            <i class="fas fa-arrow-left me-1" aria-hidden="true"></i>Back
+        </a>
+    </div>
 </div>
-<form class="content-card" method="post" style="max-width: 850px; margin: 0 auto;">
+
+{% include "mock_interview/includes/progress_bar.html" with step=4 %}
+
+<form class="content-card" method="post" style="max-width: 850px;">
     {% csrf_token %}
-    <ul>
-        <li>Use a quiet place and speak naturally.</li>
-        <li>Wait until question audio finishes before recording.</li>
-        <li>You may review the transcript before submission.</li>
-        <li>Do not switch tabs, minimize the window, or leave this page during the interview — it is monitored and repeated violations will lock the interview.</li>
-        <li>AI feedback is coaching guidance, not a hiring or placement decision.</li>
-    </ul>
+
+    <section class="mb-4" aria-labelledby="rulesHeading">
+        <h2 class="h5 fw-bold" id="rulesHeading">How the interview runs</h2>
+        <ul class="list-unstyled mb-0">
+            <li class="d-flex gap-2 mb-2"><i class="fas fa-volume-high text-primary mt-1" aria-hidden="true"></i><span>Use a quiet place and speak naturally.</span></li>
+            <li class="d-flex gap-2 mb-2"><i class="fas fa-headphones text-primary mt-1" aria-hidden="true"></i><span>Wait until the question audio finishes before recording.</span></li>
+            <li class="d-flex gap-2 mb-2"><i class="fas fa-pen-to-square text-primary mt-1" aria-hidden="true"></i><span>You may review and correct the transcript before submission.</span></li>
+            <li class="d-flex gap-2 mb-2"><i class="fas fa-window-maximize text-primary mt-1" aria-hidden="true"></i><span>Do not switch tabs, minimise the window, or leave this page during the interview — it is monitored and repeated violations will lock the interview.</span></li>
+            <li class="d-flex gap-2 mb-2"><i class="fas fa-circle-info text-primary mt-1" aria-hidden="true"></i><span>AI feedback is coaching guidance, not a hiring or placement decision.</span></li>
+        </ul>
+    </section>
+
     <hr>
-    <div class="form-check mb-3"><input class="form-check-input consent" id="c1" name="consent_devices" type="checkbox" required><label class="form-check-label" for="c1">I allow microphone and optional camera access.</label></div>
-    <div class="form-check mb-3"><input class="form-check-input consent" id="c2" name="consent_recording" type="checkbox" required><label class="form-check-label" for="c2">I understand that my answer audio will be recorded.</label></div>
-    <div class="form-check mb-3"><input class="form-check-input consent" id="c3" name="consent_data" type="checkbox" required><label class="form-check-label" for="c3">I allow my transcript and coaching report to be stored for interview practice.</label></div>
-    <div class="form-check mb-4"><input class="form-check-input consent" id="c4" name="consent_rules" type="checkbox" required><label class="form-check-label" for="c4">I have read the interview rules.</label></div>
-    <div class="d-flex justify-content-between">
+
+    <fieldset class="mb-4">
+        <legend class="h6 text-uppercase text-muted fw-bold mb-3">Consent</legend>
+        <div class="form-check mb-3">
+            <input class="form-check-input consent" id="c1" name="consent_devices" type="checkbox" required>
+            <label class="form-check-label" for="c1">I allow microphone and optional camera access.</label>
+        </div>
+        <div class="form-check mb-3">
+            <input class="form-check-input consent" id="c2" name="consent_recording" type="checkbox" required>
+            <label class="form-check-label" for="c2">I understand that my answer audio will be recorded.</label>
+        </div>
+        <div class="form-check mb-3">
+            <input class="form-check-input consent" id="c3" name="consent_data" type="checkbox" required>
+            <label class="form-check-label" for="c3">I allow my transcript and coaching report to be stored for interview practice.</label>
+        </div>
+        <div class="form-check mb-0">
+            <input class="form-check-input consent" id="c4" name="consent_rules" type="checkbox" required>
+            <label class="form-check-label" for="c4">I have read and accept the interview rules.</label>
+        </div>
+    </fieldset>
+
+    <div class="d-flex justify-content-between align-items-center gap-2 flex-wrap">
         <a class="btn btn-outline-secondary" href="{% url 'mock_interview:device_check' session.public_id %}">Back</a>
         <button id="startButton" class="btn btn-primary px-4" type="submit">Generate and start interview</button>
     </div>
 </form>
+
+<script>
+    document.querySelector('form[method="post"]').addEventListener('submit', function () {
+        var button = document.getElementById('startButton');
+        button.disabled = true;
+        button.innerHTML = '<span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>Preparing your interview…';
+    });
+</script>
 {% endblock %}

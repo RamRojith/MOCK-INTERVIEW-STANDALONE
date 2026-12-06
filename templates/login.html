@@ -1,30 +1,67 @@
 {% extends "base.html" %}
-{% block title %}Login · Mock Interview{% endblock %}
+{% load static %}
+
+{% block title %}Sign in · Mock Interview{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'css/marketing.css' %}">
+{% endblock %}
+
+{% block body_class %}app-body{% endblock %}
+{% block main_class %}auth-main{% endblock %}
+
+{% block nav_links %}{% endblock %}
+
 {% block content %}
-<div class="row justify-content-center">
-    <div class="col-md-5">
-        <div class="card shadow-sm mt-5">
-            <div class="card-body p-4">
-                <h1 class="h4 mb-3">Sign in</h1>
-                {% if form.errors %}
-                    <div class="alert alert-danger">Invalid Employee ID or password.</div>
-                {% endif %}
-                <form method="post" action="{% url 'login_view' %}">
-                    {% csrf_token %}
-                    <div class="mb-3">
-                        <label class="form-label" for="id_username">Employee ID</label>
-                        <input type="text" name="username" id="id_username"
-                               class="form-control" autofocus required>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label" for="id_password">Password</label>
-                        <input type="password" name="password" id="id_password"
-                               class="form-control" required>
-                    </div>
-                    <input type="hidden" name="next" value="{{ next }}">
-                    <button type="submit" class="btn btn-primary w-100">Login</button>
-                </form>
-            </div>
+<div class="auth-grid">
+    <aside class="auth-aside">
+        <span class="eyebrow">Mock Interview</span>
+        <h1 class="display">Feedback worth <em>trusting</em>.</h1>
+        <p class="lede">
+            Voice-first practice grounded in your own course material, with scores
+            you can defend and data that stays on campus.
+        </p>
+        <ul class="auth-list">
+            <li><i class="fas fa-book-open" aria-hidden="true"></i> Questions built from your syllabus, not the open web</li>
+            <li><i class="fas fa-microphone" aria-hidden="true"></i> Speak your answers; review the transcript and score</li>
+            <li><i class="fas fa-lock" aria-hidden="true"></i> Private, locally hosted AI for every session</li>
+        </ul>
+    </aside>
+
+    <div class="auth-panel">
+        <div class="auth-card">
+            <span class="auth-badge"><i class="fas fa-graduation-cap" aria-hidden="true"></i> Campus account</span>
+            <h1>Sign in</h1>
+            <p class="auth-sub">Use the Employee ID and password issued by your institution.</p>
+
+            {% if form.errors %}
+                <div class="alert alert-danger" role="alert">
+                    <i class="fas fa-circle-exclamation me-1" aria-hidden="true"></i>
+                    Invalid Employee ID or password. Please try again.
+                </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'login_view' %}">
+                {% csrf_token %}
+                <div class="mb-3">
+                    <label class="form-label" for="id_username">Employee ID</label>
+                    <input type="text" name="username" id="id_username"
+                           class="form-control" autocomplete="username"
+                           autofocus required>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="id_password">Password</label>
+                    <input type="password" name="password" id="id_password"
+                           class="form-control" autocomplete="current-password" required>
+                </div>
+                <input type="hidden" name="next" value="{{ next }}">
+                <button type="submit" class="btn btn-primary w-100">Sign in</button>
+            </form>
+
+            <p class="auth-meta">
+                Trouble signing in? Contact your department's mock interview
+                coordinator. New accounts are created by faculty, not self-service.
+            </p>
         </div>
     </div>
 </div>

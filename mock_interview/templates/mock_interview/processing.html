@@ -1,13 +1,21 @@
 {% extends "base.html" %}
 {% load static %}
+{% block page_label %}Report processing{% endblock %}
 {% block content %}
-<div class="text-center" style="max-width: 650px; margin: 0 auto;">
-    <div class="content-card">
-        <div id="spinner" class="spinner-border text-primary mx-auto mb-3" role="status"></div>
-        <h4 class="fw-bold">Preparing your coaching report</h4>
-        <p id="statusText" class="text-muted">Checking the validated evaluation results...</p>
-        <div class="progress"><div class="progress-bar progress-bar-striped progress-bar-animated" style="width:75%"></div></div>
-        <a id="dashboardLink" class="btn btn-outline-secondary mt-4" href="{% url 'mock_interview:dashboard' %}">Return to dashboard</a>
+<div class="mx-auto text-center" style="max-width: 680px;">
+    <div class="content-card py-5">
+        <div id="spinner" class="spinner-border text-primary mx-auto mb-3" role="status">
+            <span class="visually-hidden">Generating report</span>
+        </div>
+        <span class="page-eyebrow">Step 6 · Evaluation</span>
+        <h1 class="page-title mb-2">Preparing your coaching report</h1>
+        <p id="statusText" class="text-muted" role="status" aria-live="polite">Checking the validated evaluation results…</p>
+        <div class="progress" role="progressbar" aria-label="Report generation progress"
+             aria-valuemin="0" aria-valuemax="100" aria-valuenow="75">
+            <div class="progress-bar progress-bar-striped progress-bar-animated" style="width:75%"></div>
+        </div>
+        <p class="small text-muted mt-3 mb-0">You can keep this tab open. The report opens automatically when it is ready.</p>
+        <a id="dashboardLink" class="btn btn-outline-secondary mt-3" href="{% url 'mock_interview:dashboard' %}">Return to dashboard</a>
     </div>
 </div>
 <script>

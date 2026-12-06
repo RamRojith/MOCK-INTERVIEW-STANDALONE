@@ -1,54 +1,272 @@
 {% load static %}
+{% load user_tags %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{% block title %}Mock Interview{% endblock %}</title>
+    <meta name="theme-color" content="#0f5c54">
+    <title>{% block title %}Mock Interview — AI interview studio{% endblock %}</title>
     <link
         href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
         rel="stylesheet">
     <link
         href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css"
         rel="stylesheet">
-    <link rel="stylesheet" href="{% static 'mock_interview/css/style.css' %}">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
     {% block extra_css %}{% endblock %}
 </head>
-<body class="bg-light">
-    <nav class="navbar navbar-expand-lg navbar-dark bg-dark">
-        <div class="container">
-            <a class="navbar-brand" href="{% url 'mock_interview:dashboard' %}">
-                <i class="fas fa-microphone-lines me-2"></i>Mock Interview
-            </a>
-            <div class="ms-auto d-flex align-items-center gap-3">
-                {% if user.is_authenticated %}
-                    <span class="text-white-50 small">
-                        {{ user.username|default:user.Employee_id }}
+<body class="{% block body_class %}app-body{% endblock %}">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    {% if user.is_authenticated and request.resolver_match.url_name != 'room' and request.path != '/' and request.path != '/login/' %}
+    {# ---- Authenticated application shell ---------------------------------- #}
+    <div class="app-shell">
+        <aside class="app-sidebar sidebar" id="appSidebar" aria-label="Main navigation">
+            <div class="app-sidebar-head">
+                <a class="brand" href="{% url 'mock_interview:dashboard' %}" aria-label="Mock Interview home">
+                    <span class="brand-mark" aria-hidden="true">M</span>
+                    <span class="brand-name">Mock<span>Interview</span></span>
+                </a>
+                <button class="app-sidebar-close" type="button" data-sidebar-close
+                        aria-label="Close navigation">
+                    <i class="fas fa-xmark" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <nav class="app-sidebar-nav">
+                {% if user|is_student or user.is_superuser %}
+                <p class="app-nav-label">Practice</p>
+                <a class="app-nav-item {% if request.resolver_match.url_name == 'dashboard' %}is-active{% endif %}"
+                   href="{% url 'mock_interview:dashboard' %}">
+                    <i class="fas fa-gauge-high" aria-hidden="true"></i>Dashboard
+                </a>
+                <a class="app-nav-item {% if request.resolver_match.url_name == 'setup' %}is-active{% endif %}"
+                   href="{% url 'mock_interview:setup' %}">
+                    <i class="fas fa-play" aria-hidden="true"></i>New interview
+                </a>
+                <a class="app-nav-item {% if request.resolver_match.url_name == 'student_interview_dashboard' %}is-active{% endif %}"
+                   href="{% url 'mock_interview:student_interview_dashboard' %}">
+                    <i class="fas fa-clipboard-list" aria-hidden="true"></i>My assignments
+                </a>
+                <a class="app-nav-item {% if request.resolver_match.url_name == 'ats_checker' %}is-active{% endif %}"
+                   href="{% url 'mock_interview:ats_checker' %}">
+                    <i class="fas fa-file-circle-check" aria-hidden="true"></i>Resume check
+                </a>
+                {% endif %}
+
+                {% if user|is_faculty_or_hod or user.is_superuser %}
+                <p class="app-nav-label">Workspace</p>
+                <a class="app-nav-item {% if request.resolver_match.url_name == 'faculty_dashboard' %}is-active{% endif %}"
+                   href="{% url 'mock_interview:faculty_dashboard' %}">
+                    <i class="fas fa-chalkboard-user" aria-hidden="true"></i>Workspace
+                </a>
+                <a class="app-nav-item {% if request.resolver_match.url_name == 'create_interview_page' %}is-active{% endif %}"
+                   href="{% url 'mock_interview:create_interview_page' %}">
+                    <i class="fas fa-plus" aria-hidden="true"></i>Create interview
+                </a>
+                <a class="app-nav-item {% if request.resolver_match.url_name == 'upload_document_page' %}is-active{% endif %}"
+                   href="{% url 'mock_interview:upload_document_page' %}">
+                    <i class="fas fa-arrow-up-from-bracket" aria-hidden="true"></i>Upload document
+                </a>
+                {% if user|is_hod or user.is_superuser %}
+                <a class="app-nav-item {% if request.resolver_match.url_name == 'hod_reports' %}is-active{% endif %}"
+                   href="{% url 'mock_interview:hod_reports' %}">
+                    <i class="fas fa-chart-pie" aria-hidden="true"></i>Department reports
+                </a>
+                {% endif %}
+                {% if user|is_roster_user or user.is_superuser %}
+                <a class="app-nav-item {% if request.resolver_match.url_name == 'mentor_ca_reports' or request.resolver_match.url_name == 'mentor_ca_role_leaderboard_page' %}is-active{% endif %}"
+                   href="{% url 'mock_interview:mentor_ca_reports' %}">
+                    <i class="fas fa-users-viewfinder" aria-hidden="true"></i>Mentor reports
+                </a>
+                {% endif %}
+                {% endif %}
+            </nav>
+
+            <div class="app-sidebar-foot">
+                <div class="app-sidebar-user">
+                    <span class="avatar" aria-hidden="true">{{ user.username|slice:":1"|upper }}</span>
+                    <span class="app-sidebar-user-meta">
+                        <span class="app-sidebar-user-name">{{ user.get_full_name|default:user.Employee_id|default:user.username }}</span>
+                        <span class="app-sidebar-user-role">
+                            {% if user.is_superuser %}Administrator{% elif user|is_student %}Student{% elif user|is_hod %}Head of department{% elif user|is_roster_user %}Mentor / Class advisor{% else %}Faculty{% endif %}
+                        </span>
                     </span>
-                    <form method="post" action="{% url 'logout' %}" class="d-inline">
+                </div>
+                <form method="post" action="{% url 'logout' %}" class="logout-form">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-ghost w-100 text-start">
+                        <i class="fas fa-arrow-right-from-bracket me-2" aria-hidden="true"></i>Sign out
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="app-sidebar-backdrop" data-sidebar-backdrop hidden></div>
+
+        <div class="app-frame">
+            <header class="app-topbar">
+                <button class="app-sidebar-toggle" type="button" data-sidebar-toggle
+                        aria-controls="appSidebar" aria-expanded="false">
+                    <span class="visually-hidden">Open navigation</span>
+                    <i class="fas fa-bars" aria-hidden="true"></i>
+                </button>
+                <span class="app-topbar-label">{% block page_label %}Workspace{% endblock %}</span>
+                <div class="app-topbar-actions">
+                    <span class="user-chip" title="{{ user.Employee_id|default:user.username }}">
+                        <i class="fas fa-user-circle" aria-hidden="true"></i>
+                        <span class="user-chip-name">{{ user.Employee_id|default:user.username }}</span>
+                    </span>
+                    <form method="post" action="{% url 'logout' %}" class="logout-form">
                         {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-outline-light">Logout</button>
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">Sign out</button>
+                    </form>
+                </div>
+            </header>
+    {% else %}
+    {# ---- Public marketing / auth shell ------------------------------------ #}
+    <header class="main-header">
+        <div class="container app-nav">
+            <a class="brand" href="{% if user.is_authenticated %}{% url 'mock_interview:dashboard' %}{% else %}{% url 'home' %}{% endif %}" aria-label="Mock Interview home">
+                <span class="brand-mark" aria-hidden="true">M</span>
+                <span class="brand-name">Mock<span>Interview</span></span>
+            </a>
+
+            <button class="nav-toggle" type="button" aria-expanded="false"
+                    aria-controls="appNav" data-nav-toggle>
+                <span class="visually-hidden">Toggle navigation</span>
+                <i class="fas fa-bars" aria-hidden="true"></i>
+            </button>
+
+            <nav class="app-nav-links" id="appNav" aria-label="Primary">
+                {% block nav_links %}
+                    {% if user.is_authenticated %}
+                        <a class="nav-link" href="{% url 'mock_interview:dashboard' %}">Dashboard</a>
+                        {% if user|is_student %}
+                            <a class="nav-link" href="{% url 'mock_interview:ats_checker' %}">Resume check</a>
+                        {% endif %}
+                        {% if user.is_superuser or user|is_faculty_or_hod %}
+                            <a class="nav-link" href="{% url 'mock_interview:faculty_dashboard' %}">Workspace</a>
+                        {% endif %}
+                    {% endif %}
+                {% endblock %}
+            </nav>
+
+            <div class="app-nav-actions">
+                {% if user.is_authenticated %}
+                    <span class="user-chip" title="{{ user.Employee_id|default:user.username }}">
+                        <i class="fas fa-user-circle" aria-hidden="true"></i>
+                        <span class="user-chip-name">{{ user.Employee_id|default:user.username }}</span>
+                    </span>
+                    <form method="post" action="{% url 'logout' %}" class="logout-form">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-ghost">Sign out</button>
                     </form>
                 {% else %}
-                    <a class="btn btn-sm btn-outline-light" href="{% url 'login_view' %}">Login</a>
+                    <a class="btn btn-ghost nav-signin-secondary" href="{% url 'login_view' %}">Sign in</a>
+                    <a class="btn btn-primary" href="{% url 'login_view' %}">Get started</a>
                 {% endif %}
             </div>
         </div>
-    </nav>
+    </header>
+    {% endif %}
 
-    <main class="container py-4">
-        {% if messages %}
-            {% for message in messages %}
-                <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
-                    {{ message }}
-                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
-                </div>
-            {% endfor %}
+    <main id="main" class="{% block main_class %}{% if user.is_authenticated and request.resolver_match.url_name != 'room' and request.path != '/' and request.path != '/login/' %}app-main{% else %}main-content container py-4{% endif %}{% endblock %}">
+        {% if user.is_authenticated and request.resolver_match.url_name != 'room' and request.path != '/' and request.path != '/login/' %}
+        <div class="page-container">
         {% endif %}
-        {% block content %}{% endblock %}
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags|default:'info' }}{% endif %} alert-dismissible fade show" role="status">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+            {% block content %}{% endblock %}
+        {% if user.is_authenticated and request.resolver_match.url_name != 'room' and request.path != '/' and request.path != '/login/' %}
+        </div>
+        {% endif %}
     </main>
 
+    {% if user.is_authenticated and request.resolver_match.url_name != 'room' and request.path != '/' and request.path != '/login/' %}
+        </div>
+    </div>
+    {% endif %}
+
+    {% block footer %}{% endblock %}
+
+    <div class="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function () {
+            // Public header navigation
+            var toggle = document.querySelector("[data-nav-toggle]");
+            var nav = document.getElementById("appNav");
+            if (toggle && nav) {
+                toggle.addEventListener("click", function () {
+                    var open = nav.classList.toggle("is-open");
+                    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+                });
+                nav.addEventListener("click", function (event) {
+                    if (event.target.closest("a")) {
+                        nav.classList.remove("is-open");
+                        toggle.setAttribute("aria-expanded", "false");
+                    }
+                });
+            }
+
+            // Authenticated sidebar (mobile drawer)
+            var sidebar = document.getElementById("appSidebar");
+            var sidebarToggle = document.querySelector("[data-sidebar-toggle]");
+            var sidebarClose = document.querySelector("[data-sidebar-close]");
+            var backdrop = document.querySelector("[data-sidebar-backdrop]");
+            if (sidebar && sidebarToggle) {
+                var setSidebar = function (open) {
+                    sidebar.classList.toggle("is-open", open);
+                    sidebarToggle.setAttribute("aria-expanded", open ? "true" : "false");
+                    if (backdrop) backdrop.hidden = !open;
+                };
+                sidebarToggle.addEventListener("click", function () {
+                    setSidebar(!sidebar.classList.contains("is-open"));
+                });
+                if (sidebarClose) {
+                    sidebarClose.addEventListener("click", function () { setSidebar(false); });
+                }
+                if (backdrop) {
+                    backdrop.addEventListener("click", function () { setSidebar(false); });
+                }
+                document.addEventListener("keydown", function (event) {
+                    if (event.key === "Escape") setSidebar(false);
+                });
+                sidebar.addEventListener("click", function (event) {
+                    if (event.target.closest("a") && window.innerWidth < 1024) setSidebar(false);
+                });
+            }
+        })();
+
+        // Shared, accessible toast helper for asynchronous feedback.
+        window.AppToast = function (message, type) {
+            var stack = document.querySelector(".toast-stack");
+            if (!stack) return;
+            var toast = document.createElement("div");
+            toast.className = "app-toast" + (type ? " is-" + type : "");
+            toast.setAttribute("role", "status");
+            var icon = document.createElement("i");
+            icon.className = "fas " + (type === "error" ? "fa-circle-exclamation" : type === "success" ? "fa-circle-check" : "fa-circle-info");
+            icon.setAttribute("aria-hidden", "true");
+            var text = document.createElement("span");
+            text.textContent = message;
+            toast.appendChild(icon);
+            toast.appendChild(text);
+            stack.appendChild(toast);
+            window.setTimeout(function () {
+                toast.remove();
+            }, 6000);
+        };
+    </script>
     {% block extra_js %}{% endblock %}
 </body>
 </html>

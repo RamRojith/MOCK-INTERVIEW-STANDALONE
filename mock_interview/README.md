@@ -1643,8 +1643,8 @@ mock_interview/
 |   |-- metrics.py                  Deterministic speaking metrics
 |   |-- stt.py                      Faster-Whisper loader/transcription
 |   `-- tts.py                      Kokoro/Piper selection and WAV generation
-|-- static/mock_interview/css/style.css
-|-- templates/mock_interview/       Seven real student workflow pages
+|-- templates/mock_interview/       Role-aware pages and partials
+|-- static/mock_interview/js/       Interview room JavaScript
 |-- tests/
 |   |-- settings.py                 Isolated SQLite test configuration
 |   |-- test_services.py            Access/resume/scoring/model fallback

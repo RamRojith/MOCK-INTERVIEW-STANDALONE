@@ -1,32 +1,44 @@
 {% extends "base.html" %}
 {% load static %}
+{% block page_label %}My assignments{% endblock %}
 {% block content %}
-<h4 class="fw-bold mb-4"><i class="fas fa-clipboard-list me-2"></i>My Assigned Interviews</h4>
+<div class="page-header">
+    <div class="page-header-main">
+        <span class="page-eyebrow">Assigned practice</span>
+        <h1 class="page-title">My assigned interviews</h1>
+        <p class="page-subtitle">Interviews scheduled by your faculty. Start within the window, continue an active attempt, or open the feedback report.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{% url 'mock_interview:student_interview_dashboard' %}" class="btn btn-outline-secondary">
+            <i class="fas fa-rotate me-1" aria-hidden="true"></i>Refresh
+        </a>
+    </div>
+</div>
 
 {% for item in interview_data %}
 <div class="content-card mb-3">
-    <div class="d-flex justify-content-between align-items-start">
+    <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
         <div>
-            <h5 class="fw-bold">{{ item.interview.title }}</h5>
+            <h2 class="h5 fw-bold mb-1">{{ item.interview.title }}</h2>
             <p class="text-muted mb-1">
-                <i class="fas fa-book me-1"></i>{{ item.interview.subject_code }}
-                <span class="ms-2"><i class="fas fa-layer-group me-1"></i>{{ item.interview.get_difficulty_display }}</span>
-                <span class="ms-2"><i class="fas fa-list-ol me-1"></i>{{ item.interview.question_count }} questions</span>
+                <i class="fas fa-book me-1" aria-hidden="true"></i>{{ item.interview.subject_code }}
+                <span class="ms-2"><i class="fas fa-layer-group me-1" aria-hidden="true"></i>{{ item.interview.get_difficulty_display }}</span>
+                <span class="ms-2"><i class="fas fa-list-ol me-1" aria-hidden="true"></i>{{ item.interview.question_count }} questions</span>
             </p>
             {% if item.interview.start_time %}
             <p class="small mb-1">
-                <i class="fas fa-calendar me-1"></i>
+                <i class="fas fa-calendar me-1" aria-hidden="true"></i>
                 {{ item.interview.start_time|date:"M d, Y H:i" }} - {{ item.interview.end_time|date:"M d, Y H:i" }}
             </p>
             {% endif %}
         </div>
-        <div class="text-end ms-3">
+        <div class="text-end">
             {% if item.assignment.status == 'completed' or item.assignment.session.status == 'completed' or item.assignment.session.status == 'evaluating' or item.assignment.session.status == 'report_ready' %}
-                <span class="badge bg-success">Completed</span>
+                <span class="badge badge-soft-success">Completed</span>
             {% elif item.assignment.status == 'in_progress' and item.assignment.session.status == 'in_progress' %}
-                <span class="badge bg-warning">In Progress</span>
+                <span class="badge badge-soft-warning">In progress</span>
             {% else %}
-                <span class="badge bg-secondary">Assigned</span>
+                <span class="badge badge-soft-neutral">Assigned</span>
             {% endif %}
         </div>
     </div>
@@ -35,28 +47,28 @@
         {% if item.assignment.status == 'completed' or item.assignment.session.status == 'completed' or item.assignment.session.status == 'evaluating' or item.assignment.session.status == 'report_ready' %}
             {% if item.assignment.session.status == 'report_ready' %}
                 <a href="{% url 'mock_interview:report' item.assignment.session.public_id %}" class="btn btn-sm btn-outline-success">
-                    <i class="fas fa-file-alt me-1"></i>View Report
+                    <i class="fas fa-file-alt me-1" aria-hidden="true"></i>View report
                 </a>
             {% elif item.assignment.session.status == 'evaluating' %}
-                <span class="text-muted small"><i class="fas fa-spinner me-1"></i>Generating Report...</span>
+                <span class="text-muted small"><i class="fas fa-spinner me-1" aria-hidden="true"></i>Generating report…</span>
             {% else %}
-                <span class="text-muted small"><i class="fas fa-check-circle me-1"></i>Completed</span>
+                <span class="text-muted small"><i class="fas fa-check-circle me-1" aria-hidden="true"></i>Completed</span>
             {% endif %}
         {% elif item.assignment.status == 'in_progress' and item.assignment.session %}
             <a href="{% url 'mock_interview:room' item.assignment.session.public_id %}" class="btn btn-warning">
-                <i class="fas fa-arrow-right me-1"></i>Continue Interview
+                <i class="fas fa-arrow-right me-1" aria-hidden="true"></i>Continue interview
             </a>
         {% elif item.can_start %}
             <a href="{% url 'mock_interview:start_assigned_interview' interview_id=item.interview.public_id %}" class="btn btn-success">
-                <i class="fas fa-play me-1"></i>Start Interview
+                <i class="fas fa-play me-1" aria-hidden="true"></i>Start interview
             </a>
         {% else %}
             <span class="text-muted">
-                <i class="fas fa-lock me-1"></i>{{ item.message }}
+                <i class="fas fa-lock me-1" aria-hidden="true"></i>{{ item.message }}
             </span>
             {% if item.status_info.opens_in_minutes %}
-                <span class="badge bg-info ms-2">
-                    <i class="fas fa-clock me-1"></i>Opens in {{ item.status_info.opens_in_minutes }} minutes
+                <span class="badge badge-soft-info ms-2">
+                    <i class="fas fa-clock me-1" aria-hidden="true"></i>Opens in {{ item.status_info.opens_in_minutes }} minutes
                 </span>
             {% endif %}
         {% endif %}
@@ -64,14 +76,14 @@
 </div>
 {% empty %}
 <div class="content-card">
-    <div class="text-center text-muted py-4">
-        <i class="fas fa-info-circle fa-2x mb-2"></i>
-        <p class="mb-0">You have no assigned interviews yet.</p>
+    <div class="empty-state">
+        <span class="empty-state-icon"><i class="fas fa-clipboard-list" aria-hidden="true"></i></span>
+        <h2 class="empty-state-title">No assigned interviews yet</h2>
+        <p class="empty-state-text">When your faculty schedules a mock interview, it will appear here with its start window and status.</p>
+        <a href="{% url 'mock_interview:setup' %}" class="btn btn-primary">
+            <i class="fas fa-play me-1" aria-hidden="true"></i>Start a general interview
+        </a>
     </div>
 </div>
 {% endfor %}
-
-<script>
-setTimeout(() => location.reload(), 30000);
-</script>
 {% endblock %}

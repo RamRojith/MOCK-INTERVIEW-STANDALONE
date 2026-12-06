@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
+{% block page_label %}Mentor reports{% endblock %}
 {% block content %}
 
 {{ summary|json_script:"initial-summary" }}
@@ -10,67 +11,52 @@
 {{ role_domains|json_script:"initial-role-domains" }}
 {{ relation_summary|json_script:"initial-relation-summary" }}
 
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-    <div>
-        <h4 class="fw-bold mb-1">
-            <i class="fas fa-chart-pie me-2"></i>Mentor / Class Advisor Mock Interview Reports
-        </h4>
-        <p class="text-muted mb-0 small">
-            <i class="fas fa-users me-1"></i>{{ roster_label|safe }}
+<div class="page-header">
+    <div class="page-header-main">
+        <span class="page-eyebrow">Mentor / class advisor</span>
+        <h1 class="page-title">Mock interview reports</h1>
+        <p class="page-subtitle">
+            <i class="fas fa-users me-1" aria-hidden="true"></i>{{ roster_label|safe }}
             &middot; Mock interview analytics for your students
         </p>
     </div>
-    <div class="d-flex gap-2">
+    <div class="page-actions">
         <button type="button" class="btn btn-outline-secondary" id="clearFiltersBtn" title="Reset all filters">
-            <i class="fas fa-broom me-1"></i>Clear All Filters
+            <i class="fas fa-broom me-1" aria-hidden="true"></i>Clear all filters
         </button>
         <a href="{% url 'faculty_dashboard' %}" class="btn btn-outline-primary">
-            <i class="fas fa-tachometer-alt me-1"></i>ERP Dashboard
+            <i class="fas fa-tachometer-alt me-1" aria-hidden="true"></i>Workspace
         </a>
     </div>
 </div>
 
-{% if messages %}
-    {% for message in messages %}
-    <div class="alert alert-{% if message.tags == 'error' %}danger{% else %}{{ message.tags }}{% endif %} alert-dismissible fade show" role="alert">
-        {{ message }}
-        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-    </div>
-    {% endfor %}
-{% endif %}
-
 <div id="errorBanner" class="alert alert-danger d-none" role="alert">
-    <i class="fas fa-exclamation-triangle me-2"></i><span id="errorText">Something went wrong.</span>
+    <i class="fas fa-exclamation-triangle me-2" aria-hidden="true"></i><span id="errorText">Something went wrong.</span>
 </div>
 
-<div id="loadingOverlay" class="loading-overlay d-none">
+<div id="loadingOverlay" class="loading-overlay d-none" role="status" aria-live="polite">
     <div class="loading-content">
-        <div class="spinner-border text-primary" role="status"></div>
-        <div class="mt-2 text-muted">Loading reports...</div>
+        <div class="spinner-border text-primary" aria-hidden="true"></div>
+        <div class="mt-2 text-muted">Loading reports…</div>
     </div>
 </div>
 
-{% comment %}
-────────────────────────────────────────────────────────────────────────
- FILTER PANEL
-────────────────────────────────────────────────────────────────────────
-{% endcomment %}
 <div class="content-card mb-4">
     <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0"><i class="fas fa-filter me-2"></i>Filters</h5>
+        <h2 class="h5 fw-bold mb-0"><i class="fas fa-filter me-2" aria-hidden="true"></i>Filters</h2>
         {% if is_superuser %}
-            <span class="badge bg-info text-dark">Superuser &middot; all students</span>
+            <span class="badge badge-soft-info">Superuser &middot; all students</span>
         {% endif %}
     </div>
     <form id="filterForm" class="row g-3">
         <div class="col-md-4">
-            <label class="form-label fw-semibold" for="f_student">Student</label>
+            <label class="form-label" for="f_student">Student</label>
             <input type="text" class="form-control" id="f_student" name="student"
-                   placeholder="Search by name or register no"
+                   placeholder="Search by name or register no."
                    value="{{ filters.student|default:'' }}">
         </div>
         <div class="col-md-3">
-            <label class="form-label fw-semibold" for="f_department">Department / Branch</label>
+            <label class="form-label" for="f_department">Department / branch</label>
             <select class="form-select filter-select" id="f_department" name="department">
                 <option value="">All</option>
                 {% for dept in options.departments %}
@@ -79,7 +65,7 @@
             </select>
         </div>
         <div class="col-md-3">
-            <label class="form-label fw-semibold" for="f_batch">Batch (Academic Year)</label>
+            <label class="form-label" for="f_batch">Batch (academic year)</label>
             <select class="form-select filter-select" id="f_batch" name="batch">
                 <option value="">All</option>
                 {% for batch in options.batches %}
@@ -88,7 +74,7 @@
             </select>
         </div>
         <div class="col-md-2">
-            <label class="form-label fw-semibold" for="f_year">Year</label>
+            <label class="form-label" for="f_year">Year</label>
             <select class="form-select filter-select" id="f_year" name="year">
                 <option value="">All</option>
                 {% for year in options.years %}
@@ -97,7 +83,7 @@
             </select>
         </div>
         <div class="col-md-2">
-            <label class="form-label fw-semibold" for="f_section">Section</label>
+            <label class="form-label" for="f_section">Section</label>
             <select class="form-select filter-select" id="f_section" name="section">
                 <option value="">All</option>
                 {% for section in options.sections %}
@@ -106,7 +92,7 @@
             </select>
         </div>
         <div class="col-md-2">
-            <label class="form-label fw-semibold" for="f_semester">Semester</label>
+            <label class="form-label" for="f_semester">Semester</label>
             <select class="form-select filter-select" id="f_semester" name="semester">
                 <option value="">All</option>
                 {% for sem in options.semesters %}
@@ -115,7 +101,7 @@
             </select>
         </div>
         <div class="col-md-3">
-            <label class="form-label fw-semibold" for="f_role">Interview Role</label>
+            <label class="form-label" for="f_role">Interview role</label>
             <select class="form-select filter-select" id="f_role" name="role">
                 <option value="">All</option>
                 {% for role in options.roles %}
@@ -124,7 +110,7 @@
             </select>
         </div>
         <div class="col-md-3">
-            <label class="form-label fw-semibold" for="f_domain">Domain</label>
+            <label class="form-label" for="f_domain">Domain</label>
             <select class="form-select filter-select" id="f_domain" name="domain">
                 <option value="">All</option>
                 {% for domain in options.domains %}
@@ -133,168 +119,129 @@
             </select>
         </div>
         <div class="col-md-3">
-            <label class="form-label fw-semibold" for="f_date_from">Date From</label>
+            <label class="form-label" for="f_date_from">Date from</label>
             <input type="date" class="form-control filter-select" id="f_date_from" name="date_from"
                    value="{% if filters.date_from %}{{ filters.date_from|date:'Y-m-d' }}{% endif %}">
         </div>
         <div class="col-md-3">
-            <label class="form-label fw-semibold" for="f_date_to">Date To</label>
+            <label class="form-label" for="f_date_to">Date to</label>
             <input type="date" class="form-control filter-select" id="f_date_to" name="date_to"
                    value="{% if filters.date_to %}{{ filters.date_to|date:'Y-m-d' }}{% endif %}">
         </div>
         <div class="col-md-3">
-            <label class="form-label fw-semibold" for="f_interview_status">Mock Interview Status</label>
+            <label class="form-label" for="f_interview_status">Mock interview status</label>
             <select class="form-select filter-select" id="f_interview_status" name="interview_status">
                 <option value="">All</option>
-                <option value="not_attempted" {% if filters.interview_status == 'not_attempted' %}selected{% endif %}>Not Attempted</option>
+                <option value="not_attempted" {% if filters.interview_status == 'not_attempted' %}selected{% endif %}>Not attempted</option>
                 <option value="attempted" {% if filters.interview_status == 'attempted' %}selected{% endif %}>Attempted</option>
                 <option value="completed" {% if filters.interview_status == 'completed' %}selected{% endif %}>Completed</option>
             </select>
         </div>
         <div class="col-md-3">
-            <label class="form-label fw-semibold" for="f_performance">Performance</label>
+            <label class="form-label" for="f_performance">Performance</label>
             <select class="form-select filter-select" id="f_performance" name="performance">
                 <option value="">All</option>
                 <option value="excellent" {% if filters.performance == 'excellent' %}selected{% endif %}>Excellent (85+)</option>
                 <option value="good" {% if filters.performance == 'good' %}selected{% endif %}>Good (70&ndash;84)</option>
                 <option value="average" {% if filters.performance == 'average' %}selected{% endif %}>Average (50&ndash;69)</option>
-                <option value="needs_improvement" {% if filters.performance == 'needs_improvement' %}selected{% endif %}>Needs Improvement (&lt;50)</option>
+                <option value="needs_improvement" {% if filters.performance == 'needs_improvement' %}selected{% endif %}>Needs improvement (&lt;50)</option>
             </select>
         </div>
     </form>
 
     <div id="activeFilters" class="d-flex flex-wrap gap-2 mt-3 d-none">
-        <span class="text-muted small align-self-center"><i class="fas fa-tags me-1"></i>Active:</span>
+        <span class="text-muted small align-self-center"><i class="fas fa-tags me-1" aria-hidden="true"></i>Active:</span>
     </div>
 </div>
 
-{% comment %}
-────────────────────────────────────────────────────────────────────────
- SUMMARY CARDS
-────────────────────────────────────────────────────────────────────────
-{% endcomment %}
-<div class="row g-3 mb-4">
+<div class="row g-3 mb-3">
     <div class="col-sm-6 col-lg-3">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <div class="text-muted small fw-semibold">Total Students</div>
-                        <div class="display-6 fw-bold" id="statTotal">{{ summary.total_students }}</div>
-                    </div>
-                    <i class="fas fa-users fs-2 stat-icon"></i>
-                </div>
+        <div class="stat-card">
+            <div class="stat-card-head">
+                <span class="stat-label">Total students</span>
+                <span class="stat-icon"><i class="fas fa-users" aria-hidden="true"></i></span>
             </div>
+            <span class="stat-value" id="statTotal">{{ summary.total_students }}</span>
         </div>
     </div>
     <div class="col-sm-6 col-lg-3">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <div class="text-muted small fw-semibold">Attempted</div>
-                        <div class="display-6 fw-bold text-info" id="statAttempted">{{ summary.attempted }}</div>
-                    </div>
-                    <i class="fas fa-microphone fs-2 stat-icon"></i>
-                </div>
+        <div class="stat-card">
+            <div class="stat-card-head">
+                <span class="stat-label">Attempted</span>
+                <span class="stat-icon"><i class="fas fa-microphone" aria-hidden="true"></i></span>
             </div>
+            <span class="stat-value" id="statAttempted">{{ summary.attempted }}</span>
         </div>
     </div>
     <div class="col-sm-6 col-lg-3">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <div class="text-muted small fw-semibold">Completed</div>
-                        <div class="display-6 fw-bold text-success" id="statCompleted">{{ summary.completed }}</div>
-                    </div>
-                    <i class="fas fa-check-circle fs-2 stat-icon"></i>
-                </div>
+        <div class="stat-card">
+            <div class="stat-card-head">
+                <span class="stat-label">Completed</span>
+                <span class="stat-icon"><i class="fas fa-check-circle" aria-hidden="true"></i></span>
             </div>
+            <span class="stat-value" id="statCompleted">{{ summary.completed }}</span>
         </div>
     </div>
     <div class="col-sm-6 col-lg-3">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="d-flex justify-content-between">
-                    <div>
-                        <div class="text-muted small fw-semibold">Need Attention (&lt;50)</div>
-                        <div class="display-6 fw-bold text-danger" id="statNeedsAttention">
-                            {% if summary.performance_distribution %}{{ summary.performance_distribution.needs_improvement }}{% else %}0{% endif %}
-                        </div>
-                    </div>
-                    <i class="fas fa-exclamation-triangle fs-2 stat-icon"></i>
-                </div>
+        <div class="stat-card">
+            <div class="stat-card-head">
+                <span class="stat-label">Need attention (&lt;50)</span>
+                <span class="stat-icon"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i></span>
             </div>
+            <span class="stat-value" id="statNeedsAttention">{% if summary.performance_distribution %}{{ summary.performance_distribution.needs_improvement }}{% else %}0{% endif %}</span>
         </div>
     </div>
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-3">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="text-muted small fw-semibold">Avg Interview Score</div>
-                <div class="fs-3 fw-bold text-primary" id="statAvgScore">
-                    {% if summary.avg_interview_score %}{{ summary.avg_interview_score }}{% else %}0{% endif %}
-                </div>
-                <div class="text-muted small">across latest attempts</div>
-            </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <span class="stat-label">Avg interview score</span>
+            <span class="stat-value" id="statAvgScore">{% if summary.avg_interview_score %}{{ summary.avg_interview_score }}{% else %}0{% endif %}</span>
+            <span class="stat-meta">Across latest attempts</span>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="text-muted small fw-semibold">Avg Technical Score</div>
-                <div class="fs-3 fw-bold text-success" id="statAvgTechnical">
-                    {% if summary.avg_technical_score %}{{ summary.avg_technical_score }}{% else %}0{% endif %}
-                </div>
-                <div class="text-muted small">of completed reports</div>
-            </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <span class="stat-label">Avg technical score</span>
+            <span class="stat-value" id="statAvgTechnical">{% if summary.avg_technical_score %}{{ summary.avg_technical_score }}{% else %}0{% endif %}</span>
+            <span class="stat-meta">Of completed reports</span>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="text-muted small fw-semibold">Avg Communication Score</div>
-                <div class="fs-3 fw-bold text-info" id="statAvgComm">
-                    {% if summary.avg_communication_score %}{{ summary.avg_communication_score }}{% else %}0{% endif %}
-                </div>
-                <div class="text-muted small">of completed reports</div>
-            </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <span class="stat-label">Avg communication score</span>
+            <span class="stat-value" id="statAvgComm">{% if summary.avg_communication_score %}{{ summary.avg_communication_score }}{% else %}0{% endif %}</span>
+            <span class="stat-meta">Of completed reports</span>
         </div>
     </div>
-    <div class="col-md-3">
-        <div class="card stat-card h-100">
-            <div class="card-body">
-                <div class="text-muted small fw-semibold">Completion Rate</div>
-                <div class="fs-3 fw-bold" id="statCompletion">
-                    {% if summary.completion_rate %}{{ summary.completion_rate }}%{% else %}0%{% endif %}
-                </div>
-                <div class="text-muted small">completed &divide; total</div>
-            </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="stat-card">
+            <span class="stat-label">Completion rate</span>
+            <span class="stat-value" id="statCompletion">{% if summary.completion_rate %}{{ summary.completion_rate }}%{% else %}0%{% endif %}</span>
+            <span class="stat-meta">Completed &divide; total</span>
         </div>
     </div>
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-md-4">
+    <div class="col-lg-4">
         <div class="content-card h-100">
-            <h5 class="fw-bold mb-3"><i class="fas fa-chart-bar me-2"></i>Performance Distribution</h5>
+            <h2 class="h5 fw-bold mb-3"><i class="fas fa-chart-bar me-2" aria-hidden="true"></i>Performance distribution</h2>
             <div class="chart-wrap">
-                <canvas id="performanceChart"></canvas>
+                <canvas id="performanceChart" aria-label="Performance distribution chart" role="img"></canvas>
             </div>
-            <div class="mt-3 row text-center small" id="chartLegend"></div>
+            <div class="mt-3 row g-2 text-center small" id="chartLegend"></div>
         </div>
     </div>
-    <div class="col-md-8">
+    <div class="col-lg-8">
         <div class="row g-3">
             <div class="col-12">
                 <div class="content-card h-100">
-                    <h5 class="fw-bold mb-3"><i class="fas fa-tags me-2"></i>Roles / Domains Students Prepare For</h5>
+                    <h2 class="h5 fw-bold mb-3"><i class="fas fa-tags me-2" aria-hidden="true"></i>Roles / domains students prepare for</h2>
                     <div class="row g-3">
                         <div class="col-md-6">
-                            <div class="text-muted small fw-semibold mb-2">Interview Roles</div>
+                            <div class="stat-label mb-2">Interview roles</div>
                             <div id="roleChips" class="d-flex flex-wrap gap-2">
                                 {% for role in role_domains.roles %}
                                 <span class="badge rounded-pill bg-light border text-dark p-1 ps-2 scope-chip">
@@ -307,7 +254,7 @@
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <div class="text-muted small fw-semibold mb-2">Domains / Subjects</div>
+                            <div class="stat-label mb-2">Domains / subjects</div>
                             <div id="domainChips" class="d-flex flex-wrap gap-2">
                                 {% for domain in role_domains.domains %}
                                 <span class="badge rounded-pill bg-info-subtle border text-dark p-1 ps-2 scope-chip">
@@ -323,25 +270,24 @@
                     <div id="leaderboardSection" class="d-none mt-4">
                         <hr class="my-3">
                         <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                            <h6 class="fw-bold mb-0" id="leaderboardTitle">
-                                <i class="fas fa-trophy me-2"></i>Leaderboard
-                            </h6>
+                            <h3 class="h6 fw-bold mb-0" id="leaderboardTitle"><i class="fas fa-trophy me-2" aria-hidden="true"></i>Leaderboard</h3>
                             <button type="button" class="btn btn-sm btn-outline-secondary" id="closeLeaderboardBtn">
-                                <i class="fas fa-times me-1"></i>Close
+                                <i class="fas fa-times me-1" aria-hidden="true"></i>Close
                             </button>
                         </div>
                         <div class="table-responsive">
                             <table class="table table-hover align-middle mb-0">
-                                <thead class="table-light">
+                                <caption class="visually-hidden">Leaderboard for the selected role or domain</caption>
+                                <thead>
                                     <tr>
-                                        <th class="text-center">Rank</th>
-                                        <th>Student</th>
-                                        <th>Register No</th>
-                                        <th>Dept</th>
-                                        <th>Section</th>
-                                        <th class="text-center">Attempts</th>
-                                        <th class="text-center">Overall Score</th>
-                                        <th class="text-end">Action</th>
+                                        <th scope="col" class="text-center">Rank</th>
+                                        <th scope="col">Student</th>
+                                        <th scope="col">Register no.</th>
+                                        <th scope="col">Dept</th>
+                                        <th scope="col">Section</th>
+                                        <th scope="col" class="text-center">Attempts</th>
+                                        <th scope="col" class="text-center">Overall score</th>
+                                        <th scope="col" class="text-end"><span class="visually-hidden">Report</span></th>
                                     </tr>
                                 </thead>
                                 <tbody id="leaderboardBody"></tbody>
@@ -352,7 +298,7 @@
             </div>
             <div class="col-12">
                 <div class="content-card h-100">
-                    <h5 class="fw-bold mb-3"><i class="fas fa-user-tag me-2"></i>Student Relationship</h5>
+                    <h2 class="h5 fw-bold mb-3"><i class="fas fa-user-tag me-2" aria-hidden="true"></i>Student relationship</h2>
                     <div class="d-flex flex-wrap gap-3 small" id="relationChips">
                         {% for item in relation_summary %}
                         <span class="d-inline-flex align-items-center gap-2">
@@ -369,41 +315,37 @@
     </div>
 </div>
 
-{% comment %}
-────────────────────────────────────────────────────────────────────────
- STUDENT TABLE
-────────────────────────────────────────────────────────────────────────
-{% endcomment %}
 <div class="content-card">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h5 class="fw-bold mb-0"><i class="fas fa-users me-2"></i>Your Students</h5>
+    <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap gap-2">
+        <h2 class="h5 fw-bold mb-0"><i class="fas fa-users me-2" aria-hidden="true"></i>Your students</h2>
         <div class="form-check form-switch mb-0">
             <input class="form-check-input" type="checkbox" id="showNoReports" checked>
             <label class="form-check-label small" for="showNoReports">Show students without reports</label>
         </div>
     </div>
     <div id="emptyState" class="d-none">
-        <div class="text-center text-muted py-5">
-            <i class="fas fa-user-slash fa-3x mb-3"></i>
-            <h5 class="fw-bold">No students found</h5>
-            <p class="mb-0">No students match the selected filters.</p>
+        <div class="empty-state">
+            <span class="empty-state-icon"><i class="fas fa-user-slash" aria-hidden="true"></i></span>
+            <h3 class="empty-state-title">No students found</h3>
+            <p class="empty-state-text">No students match the selected filters.</p>
         </div>
     </div>
     <div id="tableWrap" class="table-responsive">
         <table class="table table-hover mb-0 align-middle">
-            <thead class="table-light">
+            <caption class="visually-hidden">Students and their latest mock interview results</caption>
+            <thead>
                 <tr>
-                    <th>Student</th>
-                    <th>Register No</th>
-                    <th>Relation</th>
-                    <th>Dept</th>
-                    <th>Year</th>
-                    <th>Section</th>
-                    <th>Preparing For</th>
-                    <th class="text-center">Interviews</th>
-                    <th class="text-center">Latest Score</th>
-                    <th>Status</th>
-                    <th class="text-end">Action</th>
+                    <th scope="col">Student</th>
+                    <th scope="col">Register no.</th>
+                    <th scope="col">Relation</th>
+                    <th scope="col">Dept</th>
+                    <th scope="col">Year</th>
+                    <th scope="col">Section</th>
+                    <th scope="col">Preparing for</th>
+                    <th scope="col" class="text-center">Interviews</th>
+                    <th scope="col" class="text-center">Latest score</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-end"><span class="visually-hidden">Report</span></th>
                 </tr>
             </thead>
             <tbody id="studentTableBody"></tbody>
@@ -415,12 +357,10 @@
 <style>
     .loading-overlay {
         position: fixed; inset: 0; z-index: 1050;
-        background: rgba(255, 255, 255, 0.65);
+        background: rgba(247, 244, 238, .72);
         display: flex; align-items: center; justify-content: center;
     }
     .loading-content { text-align: center; }
-    .stat-card { background: #fff; border: 1px solid var(--rit-border); border-radius: .75rem; box-shadow: var(--rit-shadow); }
-    .stat-icon { color: var(--rit-light); }
     .chart-wrap { position: relative; height: 220px; }
     .scope-chip { white-space: normal; }
     .scope-chip-toggle { cursor: pointer; }
@@ -456,7 +396,7 @@
         interview_status: "Status", performance: "Performance"
     };
     const STATUS_BADGES = { not_attempted: "bg-secondary", attempted: "bg-warning text-dark", completed: "bg-success" };
-    const STATUS_LABELS = { not_attempted: "Not Attempted", attempted: "Attempted", completed: "Completed" };
+    const STATUS_LABELS = { not_attempted: "Not attempted", attempted: "Attempted", completed: "Completed" };
     const RELATION_BADGES = { "Mentor": "bg-primary", "Class Advisor": "bg-info", "Mentor & CA": "bg-success" };
     const SCORE_BADGE = (s) => s === null || s === undefined ? "bg-light text-muted" :
         s >= 85 ? "bg-success" : s >= 70 ? "bg-info text-dark" : s >= 50 ? "bg-warning text-dark" : "bg-danger";
@@ -506,7 +446,7 @@
                 label = opt ? opt.text.split(" (")[0] : v;
             }
             chips.push(
-                '<span class="badge rounded-pill bg-light border text-dark d-inline-flex align-items-center gap-1 p-2" style="cursor:default">' +
+                '<span class="badge badge-soft-neutral d-inline-flex align-items-center gap-1 p-2">' +
                 '<span class="text-muted">' + FILTER_LABELS[id] + ':</span> ' + esc(label) +
                 ' <button type="button" class="btn-close ms-1" style="font-size:.5rem" data-remove="' + id +
                 '" aria-label="Remove filter"></button></span>'
@@ -603,8 +543,8 @@
             const roles = (st.roles || []).slice(0, 2).map(esc).join(", ") + ((st.roles || []).length > 2 ? " +" + (st.roles.length - 2) : "");
             const action = (st.report_available && st.report_public_id) ?
                 '<a class="btn btn-sm btn-outline-primary" href="' + reportBaseUrl + st.report_public_id + '/">' +
-                '<i class="fas fa-file-alt me-1"></i>View Report</a>' :
-                '<button class="btn btn-sm btn-outline-secondary" disabled title="No completed interview yet">View Report</button>';
+                '<i class="fas fa-file-alt me-1"></i>View report</a>' :
+                '<button class="btn btn-sm btn-outline-secondary" disabled title="No completed interview yet">View report</button>';
             return "<tr>" +
                 "<td><strong>" + esc(st.name) + "</strong></td>" +
                 "<td><span class='text-muted'>" + esc(st.reg_no) + "</span></td>" +
@@ -635,8 +575,8 @@
         el.innerHTML =
             '<span class="text-muted small">' + p.total + " students &middot; Page " + p.page + " of " + p.total_pages + "</span>" +
             '<div class="btn-group">' +
-            '<button class="btn btn-sm btn-outline-secondary" id="prevPage" ' + prevDisabled + '><i class="fas fa-chevron-left"></i></button>' +
-            '<button class="btn btn-sm btn-outline-secondary" id="nextPage" ' + nextDisabled + '><i class="fas fa-chevron-right"></i></button>' +
+            '<button class="btn btn-sm btn-outline-secondary" id="prevPage" ' + prevDisabled + ' aria-label="Previous page"><i class="fas fa-chevron-left"></i></button>' +
+            '<button class="btn btn-sm btn-outline-secondary" id="nextPage" ' + nextDisabled + ' aria-label="Next page"><i class="fas fa-chevron-right"></i></button>' +
             "</div>";
         document.getElementById("prevPage")?.addEventListener("click", () => { if (p.page > 1) { currentPage = p.page - 1; loadData(); } });
         document.getElementById("nextPage")?.addEventListener("click", () => { if (p.page < p.total_pages) { currentPage = p.page + 1; loadData(); } });
@@ -687,7 +627,7 @@
                 const v = document.getElementById("f_" + id)?.value || "";
                 if (v) params.set(id, v);
             });
-            const res = await fetch("{% url 'mock_interview:mentor_ca_filter_options_api'}?" + params.toString(), {
+            const res = await fetch("{% url 'mock_interview:mentor_ca_filter_options_api' %}?" + params.toString(), {
                 headers: { "X-Requested-With": "XMLHttpRequest" }
             });
             if (!res.ok) return;
@@ -709,8 +649,8 @@
     function renderChart(dist) {
         const canvas = document.getElementById("performanceChart");
         if (!canvas || !window.Chart) return;
-        const labels = ["Excellent (85+)", "Good (70-84)", "Average (50-69)", "Needs Improvement (<50)"];
-        const colors = ["#28a745", "#17a2b8", "#ffc107", "#dc3545"];
+        const labels = ["Excellent (85+)", "Good (70-84)", "Average (50-69)", "Needs improvement (<50)"];
+        const colors = ["#157f3d", "#0f5c54", "#e9a23b", "#c2543a"];
         const values = [dist.excellent || 0, dist.good || 0, dist.average || 0, dist.needs_improvement || 0];
         const legend = document.getElementById("chartLegend");
         legend.innerHTML = labels.map(function (l, i) {
@@ -824,8 +764,8 @@
                 "</td>" +
                 '<td class="text-end">' + (r.report_public_id ?
                     '<a class="btn btn-sm btn-outline-primary" href="' + reportBaseUrl + r.report_public_id + '/">' +
-                    '<i class="fas fa-file-alt me-1"></i>View Report</a>' :
-                    '<button class="btn btn-sm btn-outline-secondary" disabled>View Report</button>') +
+                    '<i class="fas fa-file-alt me-1"></i>View report</a>' :
+                    '<button class="btn btn-sm btn-outline-secondary" disabled>View report</button>') +
                 "</td></tr>"
             ).join("");
         }
@@ -869,4 +809,7 @@
     });
 })();
 </script>
+{% endblock %}
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
 {% endblock %}

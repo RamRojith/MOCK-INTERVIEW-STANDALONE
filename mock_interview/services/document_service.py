@@ -1,6 +1,8 @@
 import hashlib
+import io
 import logging
 import uuid
+from pathlib import Path
 
 from django.conf import settings
 from django.db import transaction
@@ -12,6 +14,15 @@ from mock_interview.rag.embeddings import EmbeddingService
 from mock_interview.rag.vectorstore import QdrantVectorStore
 
 logger = logging.getLogger(__name__)
+
+# The file extension decides the format: browsers often send
+# ``application/octet-stream`` or nothing at all for Office files.
+_MIME_BY_SUFFIX = {
+    ".pdf": "application/pdf",
+    ".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+    ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    ".txt": "text/plain",
+}
 
 
 class DocumentServiceError(Exception):
@@ -58,7 +69,12 @@ class DocumentService:
                 ) from exc
 
     def validate_document(self, uploaded_file) -> dict:
-        """Validate file type and size before processing."""
+        """Validate file type and size before processing.
+
+        The extension decides the format. Browsers frequently report
+        ``application/octet-stream`` or an empty content type for Office
+        files, so the reported MIME type cannot be trusted here.
+        """
         config = settings.RAG_CONFIG
         max_bytes = config["MAX_DOCUMENT_BYTES"]
         allowed_types = config["ALLOWED_DOCUMENT_TYPES"]
@@ -68,20 +84,21 @@ class DocumentService:
                 f"File too large. Maximum size is {max_bytes // (1024 * 1024)} MB."
             )
 
-        content_type = getattr(uploaded_file, "content_type", "")
-        if content_type and content_type not in allowed_types:
+        suffix = Path(getattr(uploaded_file, "name", "") or "").suffix.lower()
+        mime_type = _MIME_BY_SUFFIX.get(suffix)
+        if mime_type is None or mime_type not in allowed_types:
             raise DocumentServiceError(
-                f"Unsupported file type: {content_type}. "
-                "Allowed: PDF, PPTX, DOCX, TXT."
+                "Unsupported file format. Please upload a PDF, PPTX, DOCX, or TXT file."
             )
 
         return {
             "size": uploaded_file.size,
-            "content_type": content_type,
+            "mime_type": mime_type,
         }
 
     def extract_text(self, uploaded_file, mime_type: str) -> str:
         """Extract text from PDF, PPTX, DOCX, or TXT files."""
+        uploaded_file.seek(0)
         if "pdf" in mime_type:
             return self._extract_pdf(uploaded_file)
         elif "presentation" in mime_type or mime_type == "application/vnd.openxmlformats-officedocument.presentationml.presentation":
@@ -95,7 +112,6 @@ class DocumentService:
 
     def _extract_pdf(self, uploaded_file) -> str:
         from pypdf import PdfReader
-        import io
 
         uploaded_file.seek(0)
         reader = PdfReader(io.BytesIO(uploaded_file.read()))
@@ -107,29 +123,46 @@ class DocumentService:
         return "\n\n".join(text_parts)
 
     def _extract_pptx(self, uploaded_file) -> str:
-        from pptx import Presentation
-        import io
+        try:
+            from pptx import Presentation
+        except ImportError as exc:
+            logger.error("python-pptx is not installed: %s", exc)
+            raise DocumentServiceError(
+                "PowerPoint processing is not available on the server. "
+                "Please contact the administrator."
+            ) from exc
 
         uploaded_file.seek(0)
-        prs = Presentation(io.BytesIO(uploaded_file.read()))
+        try:
+            presentation = Presentation(io.BytesIO(uploaded_file.read()))
+        except Exception as exc:
+            logger.exception("Could not open PowerPoint file")
+            raise DocumentServiceError(
+                "The PowerPoint file could not be read. It may be corrupted "
+                "or password-protected."
+            ) from exc
+
         text_parts = []
-        for slide_num, slide in enumerate(prs.slides, 1):
-            slide_text = []
+        for slide_number, slide in enumerate(presentation.slides, start=1):
+            slide_content = []
             for shape in slide.shapes:
                 if shape.has_text_frame:
-                    for paragraph in shape.text_frame.paragraphs:
-                        text = paragraph.text.strip()
-                        if text:
-                            slide_text.append(text)
-            if slide_text:
+                    text = shape.text_frame.text.strip()
+                    if text:
+                        slide_content.append(text)
+                if getattr(shape, "has_table", False):
+                    for row in shape.table.rows:
+                        row_text = [cell.text.strip() for cell in row.cells]
+                        if any(row_text):
+                            slide_content.append(" | ".join(row_text))
+            if slide_content:
                 text_parts.append(
-                    f"[Slide {slide_num}]\n" + "\n".join(slide_text)
+                    f"[Slide {slide_number}]\n" + "\n".join(slide_content)
                 )
         return "\n\n".join(text_parts)
 
     def _extract_docx(self, uploaded_file) -> str:
         from docx import Document
-        import io
 
         uploaded_file.seek(0)
         doc = Document(io.BytesIO(uploaded_file.read()))
@@ -159,7 +192,7 @@ class DocumentService:
         """Full pipeline: validate, extract, chunk, embed, store."""
         validation = self.validate_document(uploaded_file)
         sha256 = self._compute_sha256(uploaded_file)
-        mime_type = validation["content_type"]
+        mime_type = validation["mime_type"]
 
         with transaction.atomic():
             document = UploadedDocument.objects.create(
@@ -179,6 +212,11 @@ class DocumentService:
             self._ensure_services()
 
             extracted_text = self.extract_text(uploaded_file, mime_type)
+            if not extracted_text or not extracted_text.strip():
+                raise DocumentServiceError(
+                    "The document does not contain any readable text. "
+                    "Please upload a file with selectable text."
+                )
             document.extracted_text = extracted_text
 
             chunks = self._chunker.chunk_text(
@@ -244,15 +282,21 @@ class DocumentService:
                 )
             )
 
-        except DocumentServiceError:
-            raise
-        except Exception as exc:
-            logger.exception("Document processing failed: %s", exc)
+        except DocumentServiceError as exc:
+            logger.warning("Document %s could not be processed: %s", document.id, exc)
             document.status = "failed"
             document.error_message = str(exc)[:500]
             document.save(update_fields=("status", "error_message"))
+            raise
+        except Exception as exc:
+            logger.exception("Document processing failed for %s", document.id)
+            document.status = "failed"
+            document.error_message = (
+                "Document processing failed. Please try again or contact support."
+            )
+            document.save(update_fields=("status", "error_message"))
             raise DocumentServiceError(
-                f"Document processing failed: {exc}"
+                "Document processing failed. Please try again or contact support."
             ) from exc
 
         return document

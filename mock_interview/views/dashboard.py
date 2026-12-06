@@ -6,6 +6,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Avg
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -148,6 +149,13 @@ def dashboard(request):
             "time_status": time_status,
         })
 
+    session_qs = InterviewSession.objects.filter(student_employee_id=employee_id)
+    sessions = list(session_qs[:10])
+    completed_statuses = ("completed", "evaluating", "report_ready")
+    total_sessions = session_qs.count()
+    completed_sessions = session_qs.filter(status__in=completed_statuses).count()
+    average_score = session_qs.aggregate(value=Avg("overall_score"))["value"]
+
     return render(
         request,
         "mock_interview/dashboard.html",
@@ -155,10 +163,24 @@ def dashboard(request):
             "resumes": ResumeDocument.objects.filter(
                 student_employee_id=employee_id
             )[:5],
-            "sessions": InterviewSession.objects.filter(
-                student_employee_id=employee_id
-            )[:10],
+            "sessions": sessions,
             "assigned_interviews": assigned_interviews,
+            "practice_stats": {
+                "total": total_sessions,
+                "completed": completed_sessions,
+                "in_progress": session_qs.filter(status="in_progress").count(),
+                "completion_rate": (
+                    round(completed_sessions / total_sessions * 100)
+                    if total_sessions
+                    else 0
+                ),
+                "average_score": (
+                    round(float(average_score))
+                    if average_score is not None
+                    else None
+                ),
+                "last_attempt": sessions[0].created_at if sessions else None,
+            },
         },
     )
 

@@ -1,42 +1,58 @@
 {% extends "base.html" %}
 {% load static %}
+{% block page_label %}Coaching report{% endblock %}
 {% block content %}
-<div class="text-center mb-4">
-    <h3 class="fw-bold">Interview coaching report</h3>
-    <p class="text-muted">{{ session.role }} · {{ session.interview_round }} · {{ session.created_at|date:"d M Y" }}</p>
-    {% if session.mock_interview %}
-        <p class="small"><span class="badge bg-info"><i class="fas fa-file-alt me-1"></i>Document-grounded interview: {{ session.mock_interview.title }}</span></p>
-    {% endif %}
-    <p class="small text-muted">AI feedback is practice guidance and not a placement or hiring decision.</p>
+<div class="page-header">
+    <div class="page-header-main">
+        <span class="page-eyebrow">Coaching report</span>
+        <h1 class="page-title">Interview coaching report</h1>
+        <p class="page-subtitle">
+            {{ session.role }} &middot; {{ session.interview_round }} &middot; {{ session.created_at|date:"d M Y" }}
+            {% if session.mock_interview %}
+                &middot; Document-grounded: {{ session.mock_interview.title }}
+            {% endif %}
+        </p>
+        <p class="page-subtitle small mb-0">AI feedback is practice guidance and not a placement or hiring decision.</p>
+    </div>
+    <div class="page-actions">
+        {% if report.pdf_file %}
+        <a class="btn btn-outline-primary" href="{% url 'mock_interview:report_pdf' session.public_id %}">
+            <i class="fas fa-file-pdf me-1" aria-hidden="true"></i>Download PDF
+        </a>
+        {% endif %}
+        <a class="btn btn-primary" href="{% url 'mock_interview:setup' %}">
+            <i class="fas fa-play me-1" aria-hidden="true"></i>Practise again
+        </a>
+    </div>
 </div>
 
 {% with fix=report.fix_this_first %}
 {% if fix and fix.biggest_leak %}
-<div class="content-card mb-4 border border-warning">
+<div class="content-card mb-4" style="border-left:4px solid var(--rit-secondary);">
     <div class="d-flex justify-content-between align-items-start flex-wrap gap-2">
         <div>
-            <h4 class="fw-bold mb-1"><i class="fas fa-bullseye text-warning me-2"></i>Fix This First</h4>
-            <p class="mb-0">Do this before anything else — highest ROI for your next interview.</p>
+            <h2 class="h5 fw-bold mb-1"><i class="fas fa-bullseye text-warning me-2" aria-hidden="true"></i>Fix this first</h2>
+            <p class="mb-0 text-muted">Do this before anything else — the highest return for your next interview.</p>
         </div>
-        <span class="badge bg-{% if fix.readiness == 'Interview Ready' %}success{% elif fix.readiness == 'Almost Ready' %}warning{% else %}danger{% endif %} fs-6">{{ fix.readiness|default:"Needs Focus" }}</span>
+        <span class="badge fs-6 badge-soft-{% if fix.readiness == 'Interview Ready' %}success{% elif fix.readiness == 'Almost Ready' %}warning{% else %}danger{% endif %}">{{ fix.readiness|default:"Needs focus" }}</span>
     </div>
     <hr>
     <div class="row g-3">
         <div class="col-lg-7">
-            <h6 class="fw-bold">Biggest Leak</h6>
+            <h3 class="h6 fw-bold">Biggest leak</h3>
             <p>{{ fix.biggest_leak }}</p>
             {% if fix.readiness_reason %}
             <p class="small text-muted mb-0">{{ fix.readiness_reason }}</p>
             {% endif %}
         </div>
         <div class="col-lg-5">
-            <h6 class="fw-bold">30-Minute Plan</h6>
+            <h3 class="h6 fw-bold">30-minute plan</h3>
             <ol class="mb-0">
                 {% if fix.thirty_min_plan %}
                     {% for step in fix.thirty_min_plan %}<li>{{ step }}</li>{% endfor %}
                 {% else %}
-                    <li>Do 1 drill for the biggest leak (10 min)</li>
-                    <li>Rewrite 1 answer using structure (10 min)</li>
+                    <li>Do one drill for the biggest leak (10 min)</li>
+                    <li>Rewrite one answer using structure (10 min)</li>
                     <li>Speak aloud with pauses (10 min)</li>
                 {% endif %}
             </ol>
@@ -46,50 +62,60 @@
 {% endif %}
 {% endwith %}
 
-<div class="row g-3 mb-4 text-center">
-    {% with round_lower=session.interview_round|lower %}
-    {% if "behavio" in round_lower or "hr" in round_lower %}
-        <div class="col-md-4"><div class="content-card"><div class="text-muted">Overall</div><div class="display-5 fw-bold text-primary">{{ report.overall_score }}</div><div>/100</div></div></div>
-        <div class="col-md-4"><div class="content-card"><div class="text-muted">Behavioural Quality</div><div class="display-5 fw-bold text-success">{{ report.technical_score }}</div><div>/100</div></div></div>
-        <div class="col-md-4"><div class="content-card"><div class="text-muted">Communication delivery</div><div class="display-5 fw-bold text-info">{{ report.communication_score }}</div><div>/100</div></div></div>
-    {% else %}
-        <div class="col-md-4"><div class="content-card"><div class="text-muted">Overall</div><div class="display-5 fw-bold text-primary">{{ report.overall_score }}</div><div>/100</div></div></div>
-        <div class="col-md-4"><div class="content-card"><div class="text-muted">Technical Content</div><div class="display-5 fw-bold text-success">{{ report.technical_score }}</div><div>/100</div></div></div>
-        <div class="col-md-4"><div class="content-card"><div class="text-muted">Communication delivery</div><div class="display-5 fw-bold text-info">{{ report.communication_score }}</div><div>/100</div></div></div>
-    {% endif %}
-    {% endwith %}
+{% with round_lower=session.interview_round|lower %}
+<div class="row g-3 mb-4">
+    <div class="col-md-4">
+        <div class="stat-card">
+            <span class="stat-label">Overall score</span>
+            <span class="stat-value">{{ report.overall_score }}<span class="fs-5 text-muted"> / 100</span></span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <span class="stat-label">{% if "behavio" in round_lower or "hr" in round_lower %}Behavioural quality{% else %}Technical content{% endif %}</span>
+            <span class="stat-value">{{ report.technical_score }}<span class="fs-5 text-muted"> / 100</span></span>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="stat-card">
+            <span class="stat-label">Communication delivery</span>
+            <span class="stat-value">{{ report.communication_score }}<span class="fs-5 text-muted"> / 100</span></span>
+        </div>
+    </div>
 </div>
+{% endwith %}
+
 {% with swot=report.swot_analysis %}
 {% if swot.strengths or swot.weaknesses or swot.opportunities or swot.threats %}
 <div class="content-card mb-4">
-    <h5 class="fw-bold mb-1">SWOT analysis</h5>
+    <h2 class="h5 fw-bold mb-1">SWOT analysis</h2>
     <p class="small text-muted mb-3">
-        Internal factors (Strengths, Weaknesses) are what you showed in this interview.
-        External factors (Opportunities, Threats) are levers and risks for your next interviews.
+        Internal factors (strengths, weaknesses) are what you showed in this interview.
+        External factors (opportunities, threats) are levers and risks for your next interviews.
         This is practice guidance, not a placement or hiring decision.
     </p>
     <div class="row g-3">
         <div class="col-md-6">
-            <div class="border rounded h-100 p-3 bg-light">
-                <h6 class="fw-bold text-success"><i class="fas fa-arrow-up me-1"></i>Strengths</h6>
+            <div class="border rounded h-100 p-3" style="background:#e7f4ec;border-color:#bfe3cd!important;">
+                <h3 class="h6 fw-bold" style="color:#0f6230;"><i class="fas fa-arrow-up me-1" aria-hidden="true"></i>Strengths</h3>
                 <ul class="mb-0 small">{% for item in swot.strengths %}<li>{{ item }}</li>{% empty %}<li>Complete more answers to build this section.</li>{% endfor %}</ul>
             </div>
         </div>
         <div class="col-md-6">
-            <div class="border rounded h-100 p-3 bg-light">
-                <h6 class="fw-bold text-danger"><i class="fas fa-arrow-down me-1"></i>Weaknesses</h6>
+            <div class="border rounded h-100 p-3" style="background:var(--rit-accent-soft);border-color:#eccabf!important;">
+                <h3 class="h6 fw-bold" style="color:#8f1b12;"><i class="fas fa-arrow-down me-1" aria-hidden="true"></i>Weaknesses</h3>
                 <ul class="mb-0 small">{% for item in swot.weaknesses %}<li>{{ item }}</li>{% empty %}<li>No specific weakness identified.</li>{% endfor %}</ul>
             </div>
         </div>
         <div class="col-md-6">
-            <div class="border rounded h-100 p-3 bg-light">
-                <h6 class="fw-bold text-primary"><i class="fas fa-lightbulb me-1"></i>Opportunities</h6>
+            <div class="border rounded h-100 p-3" style="background:var(--rit-primary-soft);border-color:#c6ded8!important;">
+                <h3 class="h6 fw-bold" style="color:var(--rit-primary-strong);"><i class="fas fa-lightbulb me-1" aria-hidden="true"></i>Opportunities</h3>
                 <ul class="mb-0 small">{% for item in swot.opportunities %}<li>{{ item }}</li>{% empty %}<li>Review the learning plan for next steps.</li>{% endfor %}</ul>
             </div>
         </div>
         <div class="col-md-6">
-            <div class="border rounded h-100 p-3 bg-light">
-                <h6 class="fw-bold text-warning"><i class="fas fa-exclamation-triangle me-1"></i>Threats</h6>
+            <div class="border rounded h-100 p-3" style="background:var(--rit-secondary-soft);border-color:#efd7a7!important;">
+                <h3 class="h6 fw-bold" style="color:#7a4d06;"><i class="fas fa-triangle-exclamation me-1" aria-hidden="true"></i>Threats</h3>
                 <ul class="mb-0 small">{% for item in swot.threats %}<li>{{ item }}</li>{% empty %}<li>No major risks detected.</li>{% endfor %}</ul>
             </div>
         </div>
@@ -97,25 +123,26 @@
 </div>
 {% endif %}
 {% endwith %}
+
 <div class="row g-4">
     <div class="col-lg-8">
         <div class="content-card mb-4">
-            <h5 class="fw-bold">Summary</h5>
+            <h2 class="h5 fw-bold">Summary</h2>
             <p class="mb-0">{{ report.summary }}</p>
         </div>
 
         {% with comps=report.competency_breakdown %}
         {% if comps %}
         <div class="content-card mb-4">
-            <h5 class="fw-bold mb-1"><i class="fas fa-chart-bar me-2"></i>Role-Mapped Competency Breakdown</h5>
+            <h2 class="h5 fw-bold mb-1"><i class="fas fa-chart-bar me-2" aria-hidden="true"></i>Role-mapped competency breakdown</h2>
             <p class="small text-muted mb-3">Mapped to {{ session.role }} and this {{ session.interview_round }} round.</p>
             <div class="row g-3">
                 {% for c in comps %}
                 <div class="col-md-6">
                     <div class="border rounded h-100 p-3">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <h6 class="fw-bold mb-0">{{ c.name }}</h6>
-                            <span class="badge bg-secondary">{{ c.level|default:"Developing" }}</span>
+                        <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
+                            <h3 class="h6 fw-bold mb-0">{{ c.name }}</h3>
+                            <span class="badge badge-soft-neutral">{{ c.level|default:"Developing" }}</span>
                         </div>
                         {% if c.gap_vs_role %}<p class="small mb-2"><strong>Gap vs role:</strong> {{ c.gap_vs_role }}</p>{% endif %}
                         {% if c.evidence %}<p class="small mb-1 fw-semibold">Evidence</p><ul class="small mb-2">{% for e in c.evidence %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
@@ -131,55 +158,55 @@
         {% with comm=report.communication_intelligence %}
         {% if comm and comm|length > 0 %}
         <div class="content-card mb-4">
-            <h5 class="fw-bold mb-1"><i class="fas fa-comments me-2"></i>Communication Intelligence</h5>
+            <h2 class="h5 fw-bold mb-1"><i class="fas fa-comments me-2" aria-hidden="true"></i>Communication intelligence</h2>
             <p class="small text-muted mb-3">Small tweaks that make a big difference in delivery.</p>
             <div class="row g-2 small">
-                {% if comm.structure %}<div class="col-md-6"><div class="border rounded p-2"><strong>Structure:</strong> {{ comm.structure }}</div></div>{% endif %}
-                {% if comm.clarity %}<div class="col-md-6"><div class="border rounded p-2"><strong>Clarity & Conciseness:</strong> {{ comm.clarity }}</div></div>{% endif %}
-                {% if comm.fillers %}<div class="col-md-6"><div class="border rounded p-2"><strong>Fillers:</strong> {{ comm.fillers }}</div></div>{% endif %}
-                {% if comm.pacing %}<div class="col-md-6"><div class="border rounded p-2"><strong>Pacing:</strong> {{ comm.pacing }}</div></div>{% endif %}
-                {% if comm.examples_ownership %}<div class="col-md-6"><div class="border rounded p-2"><strong>Examples & Ownership:</strong> {{ comm.examples_ownership }}</div></div>{% endif %}
-                {% if comm.vocab %}<div class="col-md-6"><div class="border rounded p-2"><strong>Vocabulary Fit:</strong> {{ comm.vocab }}</div></div>{% endif %}
+                {% if comm.structure %}<div class="col-md-6"><div class="border rounded p-2 bg-light"><strong>Structure:</strong> {{ comm.structure }}</div></div>{% endif %}
+                {% if comm.clarity %}<div class="col-md-6"><div class="border rounded p-2 bg-light"><strong>Clarity &amp; conciseness:</strong> {{ comm.clarity }}</div></div>{% endif %}
+                {% if comm.fillers %}<div class="col-md-6"><div class="border rounded p-2 bg-light"><strong>Fillers:</strong> {{ comm.fillers }}</div></div>{% endif %}
+                {% if comm.pacing %}<div class="col-md-6"><div class="border rounded p-2 bg-light"><strong>Pacing:</strong> {{ comm.pacing }}</div></div>{% endif %}
+                {% if comm.examples_ownership %}<div class="col-md-6"><div class="border rounded p-2 bg-light"><strong>Examples &amp; ownership:</strong> {{ comm.examples_ownership }}</div></div>{% endif %}
+                {% if comm.vocab %}<div class="col-md-6"><div class="border rounded p-2 bg-light"><strong>Vocabulary fit:</strong> {{ comm.vocab }}</div></div>{% endif %}
             </div>
         </div>
         {% endif %}
         {% endwith %}
 
         <div class="content-card mb-4">
-            <h5 class="fw-bold mb-1"><i class="fas fa-microscope me-2"></i>Answer-by-Answer Coaching Lab</h5>
-            <p class="small text-muted mb-3">Use your exact transcript as evidence. Rewrite and practice.</p>
+            <h2 class="h5 fw-bold mb-1"><i class="fas fa-microscope me-2" aria-hidden="true"></i>Answer-by-answer coaching lab</h2>
+            <p class="small text-muted mb-3">Use your exact transcript as evidence. Rewrite and practise.</p>
         </div>
         <div class="accordion" id="questionAnalysis">
             {% for question in questions %}
             <div class="accordion-item mb-3 border rounded">
                 <h2 class="accordion-header">
                     <button class="accordion-button {% if not forloop.first %}collapsed{% endif %}" type="button" data-bs-toggle="collapse" data-bs-target="#q{{ question.pk }}">
-                        <span class="badge bg-primary me-3">{{ question.answer.evaluation.total_score }}/100</span>
+                        <span class="badge badge-soft-info me-3">{{ question.answer.evaluation.total_score }}/100</span>
                         Q{{ question.sequence_number }}: {{ question.question_text }}
                     </button>
                 </h2>
                 <div id="q{{ question.pk }}" class="accordion-collapse collapse {% if forloop.first %}show{% endif %}" data-bs-parent="#questionAnalysis">
                     <div class="accordion-body">
-                        <h6 class="fw-bold">Question Goal</h6>
+                        <h3 class="h6 fw-bold">Question goal</h3>
                         <p class="small text-muted">This question checks skills relevant to {{ session.role }} in a {{ session.interview_round }} round.</p>
-                        <h6 class="fw-bold">Your Answer (Transcript)</h6>
+                        <h3 class="h6 fw-bold">Your answer (transcript)</h3>
                         <p class="bg-light p-3 rounded">{{ question.answer.corrected_transcript }}</p>
                         {% if question.answer.transcript_changed %}<p class="small text-muted">The student reviewed and changed the original STT transcript.</p>{% endif %}
-                        <h6 class="fw-bold">Dimension scores</h6>
+                        <h3 class="h6 fw-bold">Dimension scores</h3>
                         <ul>{% for name, score in question.answer.evaluation.dimension_scores.items %}<li>{{ name|title }}: {{ score }}/10</li>{% endfor %}</ul>
-                        <h6 class="fw-bold text-success">What You Did Well</h6>
+                        <h3 class="h6 fw-bold text-success">What you did well</h3>
                         <ul>{% for item in question.answer.evaluation.strengths %}<li>{{ item }}</li>{% empty %}<li>No specific strength returned.</li>{% endfor %}</ul>
-                        <h6 class="fw-bold text-danger">What To Improve</h6>
+                        <h3 class="h6 fw-bold text-danger">What to improve</h3>
                         <ul>{% for item in question.answer.evaluation.improvement_actions %}<li>{{ item }}</li>{% empty %}<li>No specific improvement returned.</li>{% endfor %}</ul>
                         {% if question.answer.evaluation.improved_answer %}
-                        <h6 class="fw-bold">Stronger Version (Rewrite)</h6>
-                        <p class="bg-success bg-opacity-10 p-3 rounded">{{ question.answer.evaluation.improved_answer }}</p>
-                        <p class="small text-muted">Keep your original facts. Focus on structure, ownership (I), and a concrete result/impact.</p>
+                        <h3 class="h6 fw-bold">Stronger version (rewrite)</h3>
+                        <p class="p-3 rounded" style="background:#e7f4ec;">{{ question.answer.evaluation.improved_answer }}</p>
+                        <p class="small text-muted">Keep your original facts. Focus on structure, ownership (I), and a concrete result or impact.</p>
                         {% endif %}
-                        <h6 class="fw-bold">Coach Tip & Practice Prompt</h6>
+                        <h3 class="h6 fw-bold">Coach tip &amp; practice prompt</h3>
                         <ul class="mb-0">
-                            <li>Coach Tip: Pick one specific moment from your transcript and tighten it using the stronger version as a guide.</li>
-                            <li>Practice Prompt: Re-attempt this exact question aloud, but lead with the outcome/result first, then explain how you got there.</li>
+                            <li>Coach tip: Pick one specific moment from your transcript and tighten it using the stronger version as a guide.</li>
+                            <li>Practice prompt: Re-attempt this exact question aloud, but lead with the outcome or result first, then explain how you got there.</li>
                         </ul>
                     </div>
                 </div>
@@ -187,26 +214,27 @@
             {% endfor %}
         </div>
     </div>
+
     <div class="col-lg-4">
         {% with ready=report.ready_for_next %}
         {% if ready and ready.verdict %}
-        <div class="content-card mb-4 border border-info">
-            <h5 class="fw-bold"><i class="fas fa-flag-checkered me-2"></i>Ready for Next Interview?</h5>
+        <div class="content-card mb-4" style="border-left:4px solid var(--rit-primary);">
+            <h2 class="h5 fw-bold"><i class="fas fa-flag-checkered me-2" aria-hidden="true"></i>Ready for next interview?</h2>
             <p class="mb-2">{{ ready.verdict }}</p>
             {% if ready.must_fix %}
-            <h6 class="fw-bold text-danger mt-2">Must-Fix Before Next Interview</h6>
+            <h3 class="h6 fw-bold text-danger mt-2">Must-fix before next interview</h3>
             <ul class="small">{% for item in ready.must_fix %}<li>{{ item }}</li>{% endfor %}</ul>
             {% endif %}
             {% if ready.nice_to_fix %}
-            <h6 class="fw-bold text-muted mt-2">Nice-to-Fix Later</h6>
+            <h3 class="h6 fw-bold text-muted mt-2">Nice-to-fix later</h3>
             <ul class="small">{% for item in ready.nice_to_fix %}<li>{{ item }}</li>{% endfor %}</ul>
             {% endif %}
             {% if ready.cheat_card %}
-            <h6 class="fw-bold mt-2">Pre-Interview Cheat Card</h6>
+            <h3 class="h6 fw-bold mt-2">Pre-interview cheat card</h3>
             <ul class="small">{% for item in ready.cheat_card %}<li>{{ item }}</li>{% endfor %}</ul>
             {% endif %}
             {% if ready.personal_question_bank %}
-            <h6 class="fw-bold mt-2">Your Personal Question Bank</h6>
+            <h3 class="h6 fw-bold mt-2">Your personal question bank</h3>
             <ul class="small">{% for item in ready.personal_question_bank %}<li>{{ item }}</li>{% endfor %}</ul>
             {% endif %}
         </div>
@@ -216,7 +244,7 @@
         {% with plan7=report.seven_day_plan %}
         {% if plan7 %}
         <div class="content-card mb-4">
-            <h5 class="fw-bold"><i class="fas fa-calendar-alt me-2"></i>Personalized 7-Day Action Plan</h5>
+            <h2 class="h5 fw-bold"><i class="fas fa-calendar-alt me-2" aria-hidden="true"></i>Personalised 7-day action plan</h2>
             <div class="small">
                 {% for p in plan7 %}
                 <div class="border-bottom py-2">
@@ -230,47 +258,46 @@
         {% endwith %}
 
         <div class="content-card mb-4">
-            <h5 class="fw-bold text-success">Strengths</h5>
+            <h2 class="h5 fw-bold text-success">Strengths</h2>
             <ul>{% for item in report.strengths %}<li>{{ item }}</li>{% empty %}<li>Complete more answers to build this section.</li>{% endfor %}</ul>
-            <h5 class="fw-bold text-danger mt-3">Improvement areas</h5>
+            <h2 class="h5 fw-bold text-danger mt-3">Improvement areas</h2>
             <ul>{% for item in report.improvement_areas %}<li>{{ item }}</li>{% empty %}<li>No improvement areas returned.</li>{% endfor %}</ul>
-            <h5 class="fw-bold mt-3">Learning plan</h5>
+            <h2 class="h5 fw-bold mt-3">Learning plan</h2>
             <ol>{% for item in report.learning_plan %}<li>{{ item }}</li>{% empty %}<li>Review the question-level feedback.</li>{% endfor %}</ol>
         </div>
+
         {% if report.information_graph.insights %}
         <div class="content-card mb-4">
-            <h5 class="fw-bold">Information graph insights</h5>
-            <p class="small text-muted mb-2">
-                Built from resume facts, questions, answers, evaluations, and speech metrics.
-            </p>
+            <h2 class="h5 fw-bold">Information graph insights</h2>
+            <p class="small text-muted mb-2">Built from resume facts, questions, answers, evaluations, and speech metrics.</p>
             {% if report.information_graph.insights.dimension_analysis %}
-            <h6 class="fw-bold mt-3">Dimension Analysis</h6>
+            <h3 class="h6 fw-bold mt-3">Dimension analysis</h3>
             {% for dim, text in report.information_graph.insights.dimension_analysis.items %}
             <p class="small"><strong>{{ dim|title }}:</strong> {{ text }}</p>
             {% endfor %}
             {% endif %}
             {% if report.information_graph.insights.central_concepts %}
-            <h6 class="fw-bold mt-3">Central concepts</h6>
+            <h3 class="h6 fw-bold mt-3">Central concepts</h3>
             <ul>{% for item in report.information_graph.insights.central_concepts %}<li>{{ item }}</li>{% endfor %}</ul>
             {% endif %}
             {% if report.information_graph.insights.weakest_dimensions %}
-            <h6 class="fw-bold mt-3">Weakest dimensions</h6>
+            <h3 class="h6 fw-bold mt-3">Weakest dimensions</h3>
             <ul>{% for item in report.information_graph.insights.weakest_dimensions %}<li>{{ item.name|title }}: {{ item.score }}/10</li>{% endfor %}</ul>
             {% endif %}
             {% if report.information_graph.insights.priority_improvements %}
-            <h6 class="fw-bold mt-3">Priority improvements</h6>
+            <h3 class="h6 fw-bold mt-3">Priority improvements</h3>
             <ul>{% for item in report.information_graph.insights.priority_improvements %}<li>{{ item }}</li>{% endfor %}</ul>
             {% endif %}
             {% if report.information_graph.insights.speech_observations %}
-            <h6 class="fw-bold mt-3">Speech observations</h6>
+            <h3 class="h6 fw-bold mt-3">Speech observations</h3>
             <ul>{% for item in report.information_graph.insights.speech_observations %}<li>{{ item }}</li>{% endfor %}</ul>
             {% endif %}
         </div>
         {% endif %}
         <div class="d-grid gap-2">
-            {% if report.pdf_file %}<a class="btn btn-outline-primary" href="{% url 'mock_interview:report_pdf' session.public_id %}">Download private PDF</a>{% endif %}
-            <a class="btn btn-primary" href="{% url 'mock_interview:setup' %}">Start another interview</a>
-            <a class="btn btn-outline-secondary" href="{% url 'mock_interview:dashboard' %}">Dashboard</a>
+            <a class="btn btn-outline-secondary" href="{% url 'mock_interview:dashboard' %}">
+                <i class="fas fa-gauge-high me-1" aria-hidden="true"></i>Dashboard
+            </a>
         </div>
     </div>
 </div>
