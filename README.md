@@ -6,6 +6,89 @@ SQLite database, and a **DUMMY_MODE** that makes every inference seam
 (LLM / speech-to-text / text-to-speech / RAG) run fully offline. No Ollama,
 Whisper, Kokoro, Piper or Qdrant is required.
 
+## Configuration (`.env`)
+
+Create a `.env` file next to `manage.py` with these development defaults. A real
+process environment variable always wins over a value in this file. The secret
+key is a development placeholder — replace it before sharing a deployment.
+
+```ini
+# Local settings for this machine. Git-ignored; never commit real secrets.
+# Read by mock_interview_site/settings.py at startup. A real process env var
+# wins over anything here, so `$env:FOO=...` still overrides this file.
+
+# ── Django core ─────────────────────────────────────────────────────────────
+MOCK_INTERVIEW_SECRET_KEY=dev-only-insecure-key-change-me-mock-interview-fork
+MOCK_INTERVIEW_DEBUG=true
+# ALLOWED_HOSTS is hard-coded to ["*"] in this standalone settings module.
+
+# ── Inference mode ──────────────────────────────────────────────────────────
+# true = offline stand-ins for LLM/TTS/RAG. STT below is independent.
+MOCK_INTERVIEW_DUMMY_MODE=true
+# false = real Faster-Whisper (installed). true = canned transcript.
+MOCK_INTERVIEW_DUMMY_STT=false
+# Left unset on purpose: mock_interview_site/local_settings.py sets real TTS.
+# MOCK_INTERVIEW_DUMMY_TTS=false
+
+# ── Ollama (only used when DUMMY_MODE=false) ────────────────────────────────
+MOCK_INTERVIEW_OLLAMA_BASE_URL=http://127.0.0.1:11434
+# MOCK_INTERVIEW_OLLAMA_MODEL=qwen3:8b
+# MOCK_INTERVIEW_OLLAMA_INTERACTIVE_MODEL=qwen3:1.7b
+# MOCK_INTERVIEW_OLLAMA_REPORT_MODEL=qwen3:1.7b
+# MOCK_INTERVIEW_OLLAMA_TIMEOUT=120
+# MOCK_INTERVIEW_OLLAMA_CONTEXT_TOKENS=4096
+# MOCK_INTERVIEW_OLLAMA_MAX_OUTPUT_TOKENS=1024
+# MOCK_INTERVIEW_OLLAMA_THINK=false
+# MOCK_INTERVIEW_LLM_ROUTE_QUESTION=qwen2.5:7b-instruct,llama-3.1:8b,mistral:7b-instruct
+# MOCK_INTERVIEW_LLM_ROUTE_INTERACTIVE=qwen2.5:7b-instruct,llama-3.1:8b,mistral:7b-instruct
+# MOCK_INTERVIEW_LLM_ROUTE_EVALUATION=qwen2.5:7b-instruct,llama-3.1:8b,mistral:7b-instruct
+# MOCK_INTERVIEW_LLM_ROUTE_REPORT=qwen3:8b,qwen2.5:7b-instruct,llama-3.1:8b
+# MOCK_INTERVIEW_LLM_ROUTE_DEFAULT=qwen2.5:7b-instruct,llama-3.1:8b
+
+# ── Speech recognition ──────────────────────────────────────────────────────
+# Left unset on purpose: local_settings.py picks "small" for this 8 GB
+# CPU-only laptop, where large-v3-turbo cannot allocate. Uncomment to override.
+# MOCK_INTERVIEW_WHISPER_MODEL=small
+# MOCK_INTERVIEW_WHISPER_DEVICE=cpu
+# MOCK_INTERVIEW_WHISPER_COMPUTE_TYPE=int8
+# MOCK_INTERVIEW_WHISPER_BEAM_SIZE=1
+# MOCK_INTERVIEW_WHISPER_REPETITION_PENALTY=1.15
+# MOCK_INTERVIEW_WHISPER_NO_REPEAT_NGRAM_SIZE=4
+
+# ── Speech synthesis ────────────────────────────────────────────────────────
+# Kokoro model paths come from local_settings.py (%LOCALAPPDATA%\mock-interview
+# \models\kokoro) so the models stay outside OneDrive. Override if you move them.
+# MOCK_INTERVIEW_KOKORO_ONNX_MODEL=
+# MOCK_INTERVIEW_KOKORO_ONNX_VOICES=
+# MOCK_INTERVIEW_KOKORO_VOICE=af_heart
+# MOCK_INTERVIEW_TTS_BACKEND=auto
+# MOCK_INTERVIEW_TTS_SPEED=0.95
+# MOCK_INTERVIEW_TTS_CACHE_ENABLED=true
+# MOCK_INTERVIEW_TTS_CACHE_DIR=tts_cache
+# MOCK_INTERVIEW_PIPER_VOICE_MODEL=
+
+# ── RAG (only used when DUMMY_MODE=false) ───────────────────────────────────
+# RAG_QDRANT_URL=http://127.0.0.1:6333
+# RAG_QDRANT_COLLECTION=mock_interview_documents
+# RAG_EMBEDDING_MODEL=BAAI/bge-m3
+# RAG_EMBEDDING_DIMENSION=1024
+# RAG_CHUNK_SIZE=512
+# RAG_CHUNK_OVERLAP=64
+# RAG_TOP_K_CHUNKS=5
+# RAG_MAX_DOCUMENT_BYTES=52428800
+
+# ── Pipeline, worker, limits ────────────────────────────────────────────────
+# MOCK_INTERVIEW_ALLOW_DETERMINISTIC_FALLBACK=true
+# MOCK_INTERVIEW_FAST_INTERVIEW_PIPELINE=true
+# MOCK_INTERVIEW_LATENCY_LOG=true
+# MOCK_INTERVIEW_INTERVIEW_WORKER_AUTO_START=true
+# MOCK_INTERVIEW_INTERVIEW_WORKER_INTERVAL=2.0
+# MOCK_INTERVIEW_INTERVIEW_EVAL_STALE_SECONDS=600
+# MOCK_INTERVIEW_INTERVIEW_EVAL_MAX_ATTEMPTS=3
+# MOCK_INTERVIEW_MAX_RESUME_BYTES=5242880
+# MOCK_INTERVIEW_MAX_ANSWER_AUDIO_BYTES=26214400
+```
+
 ## Quick start
 
 ```powershell
