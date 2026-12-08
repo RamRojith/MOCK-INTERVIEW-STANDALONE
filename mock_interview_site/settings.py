@@ -249,9 +249,8 @@ MOCK_INTERVIEW = {
 # create mock_interview_site/local_settings.py with, for example:
 #   MOCK_INTERVIEW_OVERRIDES = {"WHISPER_MODEL": "small"}
 if importlib.util.find_spec("mock_interview_site.local_settings"):
-    from .local_settings import MOCK_INTERVIEW_OVERRIDES
-
-    MOCK_INTERVIEW.update(MOCK_INTERVIEW_OVERRIDES)
+    _local_settings = importlib.import_module("mock_interview_site.local_settings")
+    MOCK_INTERVIEW.update(_local_settings.MOCK_INTERVIEW_OVERRIDES)
 
 # RAG pipeline configuration (ported from the ERP settings.py).
 RAG_CONFIG = {
